@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Cursos · Eureka Academy{% endblock %}
+{% block content %}
+<section class="max-w-6xl mx-auto px-4 py-16">
+    <h1 class="font-display font-extrabold text-4xl mb-10">Cursos</h1>
+    <div class="grid md:grid-cols-3 gap-6">
+        {% for curso in cursos %}
+        <article class="bg-white/5 border border-white/10 rounded-2xl p-6">
+            <h2 class="font-display font-bold text-xl mb-4">{{ curso.nombre }}</h2>
+            {% if curso.lugares > 0 %}
+                <p class="text-eureka font-semibold">Quedan {{ curso.lugares }} lugares</p>
+                <button class="mt-6 w-full bg-eureka text-eureka-negro font-bold py-3 rounded-full">Anotarme</button>
+            {% else %}
+                <p class="text-white/50 font-semibold">Grupo completo</p>
+                <button class="mt-6 w-full border border-white/20 py-3 rounded-full">Lista de espera</button>
+            {% endif %}
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
