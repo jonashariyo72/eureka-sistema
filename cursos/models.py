@@ -1,4 +1,7 @@
 from django.db import models
+from django.conf import settings
+from django.utils import timezone
+from datetime import timedelta
 
 
 def pesos(monto):
@@ -109,3 +112,43 @@ class Matricula(models.Model):
 
     def __str__(self):
         return f'Matrícula {self.anio}: {pesos(self.monto)}'
+
+
+class Inscripcion(models.Model):
+    class Estado(models.TextChoices):
+        RESERVADA = 'RES', 'Reservada (pendiente de pago)'
+        CONFIRMADA = 'CON', 'Confirmada'
+        ESPERA = 'ESP', 'Lista de espera'
+        CANCELADA = 'CAN', 'Cancelada'
+        VENCIDA = 'VEN', 'Vencida (no pagó a tiempo)'
+
+    class Origen(models.TextChoices):
+        WEB = 'WEB', 'Web'
+        ADMIN = 'ADM', 'Cargada por administración'
+
+    alumno = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='inscripciones')
+    comision = models.ForeignKey(Comision, on_delete=models.PROTECT, related_name='inscripciones')
+    estado = models.CharField(max_length=3, choices=Estado.choices, default=Estado.RESERVADA)
+    origen = models.CharField(max_length=3, choices=Origen.choices, default=Origen.WEB)
+    creada = models.DateTimeField(auto_now_add=True)
+    vence_en = models.DateTimeField(null=True, blank=True, help_text='Solo para reservas pendientes de pago')
+    forzada = models.BooleanField(default=False, help_text='Se cargó superando el cupo desde el panel')
+    notas = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ['creada']
+        constraints = [
+            # Un alumno no puede tener dos inscripciones activas en la misma comisión
+            models.UniqueConstraint(
+                fields=['alumno', 'comision'],
+                condition=models.Q(estado__in=['RES', 'CON', 'ESP']),
+                name='una_inscripcion_activa_por_comision',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.alumno} · {self.comision} · {self.get_estado_display()}'
+
+    @property
+    def activa(self):
+        return self.estado in (self.Estado.RESERVADA, self.Estado.CONFIRMADA, self.Estado.ESPERA)
