@@ -16,6 +16,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'accounts',
     'portal',
+    'cursos',
 ]
 
 AUTH_USER_MODEL = 'accounts.Usuario'

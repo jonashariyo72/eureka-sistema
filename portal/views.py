@@ -1,20 +1,9 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
+from django.utils import timezone
 
+from cursos.models import Curso
 from .utils import estado_cupos
-
-# Datos de ejemplo. El precio queda "A confirmar" hasta tener la grilla real.
-CURSOS_EJEMPLO = [
-    {'nombre': 'Producción musical', 'nivel': 'Inicial', 'duracion': '8 semanas',
-     'precio': 'A confirmar', 'lugares': 9, 'categoria': 'Producción',
-     'imagen': 'img/fotos/eureka-equipo.jpg'},
-    {'nombre': 'DJ inicial', 'nivel': 'Inicial', 'duracion': '6 semanas',
-     'precio': 'A confirmar', 'lugares': 2, 'categoria': 'DJ',
-     'imagen': 'img/fotos/eureka-dj-mezcla.jpg'},
-    {'nombre': 'Canto', 'nivel': 'Todos los niveles', 'duracion': '8 semanas',
-     'precio': 'A confirmar', 'lugares': 0, 'categoria': 'Canto',
-     'imagen': 'img/fotos/eureka-dj-mujer.jpg'},
-]
 
 
 def home(request):
@@ -22,7 +11,36 @@ def home(request):
 
 
 def cursos(request):
-    lista = [{**curso, 'estado': estado_cupos(curso['lugares'])} for curso in CURSOS_EJEMPLO]
+    hoy = timezone.localdate()
+    lista = []
+
+    queryset = (Curso.objects.filter(activo=True)
+                .select_related('disciplina')
+                .prefetch_related('comisiones__periodo'))
+
+    for curso in queryset:
+        vigentes = [c for c in curso.comisiones.all() if c.periodo.inscripcion_hasta >= hoy]
+
+        if vigentes:
+            # Se muestra la ventana que cierra primero
+            periodo = min((c.periodo for c in vigentes), key=lambda p: p.inscripcion_hasta)
+            lugares = sum(c.cupo for c in vigentes if c.periodo_id == periodo.id)
+            estado = 'proximamente' if periodo.inscripcion_desde > hoy else estado_cupos(lugares)
+        else:
+            lugares = 0
+            estado = 'proximamente'
+
+        lista.append({
+            'nombre': curso.nombre,
+            'nivel': curso.nivel or curso.disciplina.nombre,
+            'duracion': curso.duracion,
+            'precio': curso.precio_desde(),
+            'lugares': lugares,
+            'categoria': curso.disciplina.nombre,
+            'imagen': curso.imagen,
+            'estado': estado,
+        })
+
     return render(request, 'portal/cursos.html', {'cursos': lista})
 
 

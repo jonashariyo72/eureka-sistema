@@ -14,6 +14,8 @@
                 {% include 'components/badge.html' with texto='Disponible' tono='exito' %}
             {% elif curso.estado == 'ultimos' %}
                 {% include 'components/badge.html' with texto='Últimos lugares' tono='alerta' %}
+            {% elif curso.estado == 'proximamente' %}
+                {% include 'components/badge.html' with texto='Próximamente' tono='neutro' %}
             {% else %}
                 {% include 'components/badge.html' with texto='Completo' tono='agotado' %}
             {% endif %}
@@ -22,20 +24,26 @@
 
     <div class="flex flex-1 flex-col p-6">
         <h3 class="font-display text-xl font-bold">{{ curso.nombre }}</h3>
-        <p class="mt-1 text-sm text-white/60">{{ curso.nivel }} · {{ curso.duracion }}</p>
+        <p class="mt-1 text-sm text-white/60">
+            {{ curso.nivel }}{% if curso.duracion %} · {{ curso.duracion }}{% endif %}
+        </p>
 
-        <div class="mt-5 flex items-end justify-between">
+        <div class="mt-5 flex items-end justify-between gap-3">
             <span class="text-lg font-bold">{{ curso.precio }}</span>
-            {% if curso.estado != 'completo' %}
+            {% if curso.estado == 'disponible' or curso.estado == 'ultimos' %}
                 <span class="text-xs text-white/50">Quedan {{ curso.lugares }} lugares</span>
             {% endif %}
         </div>
 
         <div class="mt-auto pt-6">
-            {% if curso.estado == 'completo' %}
+            {% if curso.estado == 'disponible' or curso.estado == 'ultimos' %}
+                {% include 'components/boton.html' with texto='Anotarme' variante='primario' ancho='full' %}
+            {% elif curso.estado == 'completo' %}
                 {% include 'components/boton.html' with texto='Lista de espera' variante='secundario' ancho='full' %}
             {% else %}
-                {% include 'components/boton.html' with texto='Anotarme' variante='primario' ancho='full' %}
+                <button type="button" disabled class="{% boton_clases 'secundario' 'md' 'full' %} cursor-not-allowed opacity-50">
+                    Próximamente
+                </button>
             {% endif %}
         </div>
     </div>

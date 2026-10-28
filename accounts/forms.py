@@ -12,6 +12,19 @@ CLASE_INPUT = 'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 foc
 class LoginForm(AuthenticationForm):
     username = forms.EmailField(label='Email', widget=forms.EmailInput(attrs={'autofocus': True}))
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['username'].widget.attrs.update({
+            'autocomplete': 'off',
+            'placeholder': 'tu@email.com',
+            'class': CLASE_INPUT,
+        })
+        self.fields['password'].widget.attrs.update({
+            'autocomplete': 'new-password',
+            'placeholder': '••••••••',
+            'class': CLASE_INPUT,
+        })
+
 
 class FormularioConClave(forms.ModelForm):
     password1 = forms.CharField(label='Contraseña', widget=forms.PasswordInput)
