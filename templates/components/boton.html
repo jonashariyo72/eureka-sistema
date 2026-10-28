@@ -1,0 +1,6 @@
+{% load eureka_ui %}
+{% if href %}
+<a href="{{ href }}" class="{% boton_clases variante tamano ancho %}">{{ texto }}</a>
+{% else %}
+<button type="{{ tipo|default:'button' }}" class="{% boton_clases variante tamano ancho %}">{{ texto }}</button>
+{% endif %}

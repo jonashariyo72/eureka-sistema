@@ -1,0 +1,42 @@
+{% load static %}
+{% load eureka_ui %}
+<article class="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-eureka-carbon transition duration-300 hover:-translate-y-1 hover:border-eureka/40 hover:shadow-glow">
+    <div class="relative aspect-[4/3] overflow-hidden">
+        <img src="{% static curso.imagen %}" alt="{{ curso.nombre }}" loading="lazy"
+             class="h-full w-full object-cover transition duration-700 group-hover:scale-105">
+        <div class="absolute inset-0 bg-gradient-to-t from-eureka-carbon via-transparent to-transparent"></div>
+
+        <div class="absolute left-4 top-4">
+            {% include 'components/badge.html' with texto=curso.categoria tono='neutro' %}
+        </div>
+        <div class="absolute right-4 top-4">
+            {% if curso.estado == 'disponible' %}
+                {% include 'components/badge.html' with texto='Disponible' tono='exito' %}
+            {% elif curso.estado == 'ultimos' %}
+                {% include 'components/badge.html' with texto='Últimos lugares' tono='alerta' %}
+            {% else %}
+                {% include 'components/badge.html' with texto='Completo' tono='agotado' %}
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="flex flex-1 flex-col p-6">
+        <h3 class="font-display text-xl font-bold">{{ curso.nombre }}</h3>
+        <p class="mt-1 text-sm text-white/60">{{ curso.nivel }} · {{ curso.duracion }}</p>
+
+        <div class="mt-5 flex items-end justify-between">
+            <span class="text-lg font-bold">{{ curso.precio }}</span>
+            {% if curso.estado != 'completo' %}
+                <span class="text-xs text-white/50">Quedan {{ curso.lugares }} lugares</span>
+            {% endif %}
+        </div>
+
+        <div class="mt-auto pt-6">
+            {% if curso.estado == 'completo' %}
+                {% include 'components/boton.html' with texto='Lista de espera' variante='secundario' ancho='full' %}
+            {% else %}
+                {% include 'components/boton.html' with texto='Anotarme' variante='primario' ancho='full' %}
+            {% endif %}
+        </div>
+    </div>
+</article>

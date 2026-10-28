@@ -76,3 +76,16 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 LOGIN_URL = 'login'
+
+STATICFILES_DIRS = [BASE_DIR / 'static']
+
+SITE_URL = config('SITE_URL', default='http://127.0.0.1:8000')
+
+# En desarrollo, los mails se imprimen en la terminal.
+EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
+EMAIL_HOST = config('EMAIL_HOST', default='')
+EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+EMAIL_USE_TLS = True
+DEFAULT_FROM_EMAIL = 'Eureka Academy <hola@eurekkka.com>'

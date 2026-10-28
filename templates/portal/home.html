@@ -1,16 +1,93 @@
 {% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Eureka Academy · Escuela de música en La Plata{% endblock %}
+
 {% block content %}
-<section class="max-w-6xl mx-auto px-4 py-20 md:py-28">
-    <p class="text-eureka font-bold uppercase tracking-[0.25em] text-xs mb-4">Escuela de música · La Plata</p>
-    <h1 class="font-display font-extrabold text-5xl md:text-7xl leading-[0.95] max-w-3xl">
-        Aprendé lo que <span class="text-eureka">más te gusta</span>
-    </h1>
-    <p class="text-white/70 text-lg mt-6 max-w-xl">
-        Anotate a tu curso, reservá la sala o grabá tu set, a cualquier hora y desde el celular.
-    </p>
-    <div class="flex flex-wrap gap-4 mt-10">
-        <a href="{% url 'portal:cursos' %}" class="bg-eureka text-eureka-negro font-bold px-7 py-4 rounded-full">Ver cursos</a>
-        <a href="{% url 'portal:turnos' %}" class="border border-white/20 px-7 py-4 rounded-full font-bold hover:border-eureka">Reservar turno</a>
+
+<!-- Portada -->
+<section class="relative isolate overflow-hidden">
+    <img src="{% static 'img/fotos/eureka-dj-mezcla.jpg' %}"
+         alt="DJ trabajando en la mezcladora en una sala de Eureka Academy"
+         class="absolute inset-0 -z-10 h-full w-full object-cover object-center">
+    <div class="absolute inset-0 -z-10 bg-gradient-to-r from-eureka-negro via-eureka-negro/80 to-eureka-negro/30"></div>
+    <div class="absolute inset-0 -z-10 bg-gradient-to-t from-eureka-negro via-transparent to-transparent"></div>
+
+    <div class="mx-auto flex min-h-[85vh] max-w-6xl flex-col justify-center px-4 py-24">
+        <p class="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-eureka/40 bg-eureka/10 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-eureka">
+            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-eureka"></span>
+            Escuela de música · La Plata
+        </p>
+
+        <h1 class="max-w-3xl font-display text-5xl font-extrabold leading-[0.95] md:text-7xl">
+            Aprendé lo que
+            <span class="text-eureka">más te gusta</span>
+        </h1>
+
+        <p class="mt-6 max-w-xl text-lg leading-relaxed text-white/75">
+            Cursos de producción, DJ y canto. Salas para ensayar y estudio para grabar tu set.
+            Anotate y reservá desde el celular, a cualquier hora.
+        </p>
+
+        <div class="mt-10 flex flex-wrap gap-4">
+            <a href="{% url 'portal:cursos' %}"
+               class="rounded-full bg-eureka px-8 py-4 font-bold text-eureka-negro shadow-glow transition hover:-translate-y-0.5 hover:bg-eureka-hover">
+                Ver cursos
+            </a>
+            <a href="{% url 'portal:turnos' %}"
+               class="rounded-full border border-white/25 px-8 py-4 font-bold transition hover:border-eureka hover:text-eureka">
+                Reservar turno
+            </a>
+        </div>
     </div>
 </section>
+
+<!-- Tira de fotos -->
+<section class="mx-auto max-w-6xl px-4 py-20">
+    <div class="mb-10 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-[0.25em] text-eureka">Así se vive Eureka</p>
+            <h2 class="mt-2 font-display text-3xl font-extrabold md:text-4xl">Clases, salas y artistas</h2>
+        </div>
+        <a href="{% url 'portal:cursos' %}" class="text-sm font-bold text-white/70 transition hover:text-eureka">Ver todos los cursos →</a>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-3">
+        <figure class="group relative overflow-hidden rounded-2xl md:col-span-2 md:row-span-2">
+            <img src="{% static 'img/fotos/eureka-equipo.png' %}"
+                 alt="Equipo de Eureka Academy"
+                 loading="lazy"
+                 class="h-full w-full object-cover transition duration-700 group-hover:scale-105">
+            <figcaption class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-5 text-sm font-semibold">
+                El equipo de Eureka
+            </figcaption>
+        </figure>
+
+        <figure class="group relative overflow-hidden rounded-2xl">
+            <img src="{% static 'img/fotos/eureka-dj-equipo2.jpg' %}"
+                 alt="DJ de Eureka Academy mezclando con luces verdes"
+                 loading="lazy"
+                 class="h-64 w-full object-cover transition duration-700 group-hover:scale-105 md:h-full">
+        </figure>
+    </div>
+</section>
+
+<!-- Llamado a la acción -->
+<section class="mx-auto max-w-6xl px-4 pb-24">
+    <div class="relative overflow-hidden rounded-3xl bg-eureka p-10 text-eureka-negro md:p-16">
+        <div class="relative z-10 flex flex-col items-start gap-8 md:flex-row md:items-center md:justify-between">
+            <div>
+                <h2 class="font-display text-3xl font-extrabold md:text-4xl">¿Lista para tu primera clase?</h2>
+                <p class="mt-3 max-w-lg font-medium text-eureka-negro/75">
+                    Creá tu cuenta en un minuto y anotate al curso que te interese.
+                </p>
+            </div>
+            <a href="{% url 'registro' %}"
+               class="shrink-0 rounded-full bg-eureka-negro px-8 py-4 font-bold text-eureka transition hover:scale-105">
+                Crear mi cuenta
+            </a>
+        </div>
+    </div>
+</section>
+
 {% endblock %}

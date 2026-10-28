@@ -19,8 +19,13 @@ class FormularioConClave(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for campo in self.fields.values():
+        for nombre, campo in self.fields.items():
             campo.widget.attrs.setdefault('class', CLASE_INPUT)
+            if nombre in ('password1', 'password2'):
+                # Le dice al navegador que es una clave nueva: no la completa con una guardada
+                campo.widget.attrs['autocomplete'] = 'new-password'
+            else:
+                campo.widget.attrs.setdefault('autocomplete', 'off')
 
     def clean(self):
         cleaned = super().clean()

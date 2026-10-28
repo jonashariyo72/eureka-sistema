@@ -1,54 +1,198 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Eureka Academy{% endblock %}</title>
+    <meta name="description" content="Escuela de música en La Plata. Anotate a tus cursos y reservá turnos online.">
+    <link rel="icon" type="image/png" href="{% static 'img/eureka-logo.png' %}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
-            theme: { extend: {
-                colors: { eureka: { DEFAULT: '#EDFF00', negro: '#0B0D0F' } },
-                fontFamily: {
-                    display: ['Unbounded', 'sans-serif'],
-                    sans: ['Archivo', 'sans-serif'],
+            theme: {
+                extend: {
+                    colors: {
+                        eureka: { DEFAULT: '#EDFF00', hover: '#f5ff66', negro: '#0B0D0F', carbon: '#15181C', borde: '#262a30' },
+                    },
+                    fontFamily: {
+                        display: ['Unbounded', 'sans-serif'],
+                        sans: ['Archivo', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        glow: '0 0 40px -10px rgba(237, 255, 0, 0.35)',
+                    },
                 },
-            }}
-        }
+            },
+        };
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
-</head>
-<body class="bg-eureka-negro text-white font-sans antialiased">
 
-<header class="sticky top-0 z-50 bg-eureka-negro/90 backdrop-blur border-b border-white/10">
-    <nav class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        <a href="{% url 'portal:home' %}" class="font-display font-extrabold text-eureka text-xl">EUREKA!</a>
-        <div class="flex items-center gap-5 text-sm font-semibold">
-            <a href="{% url 'portal:cursos' %}" class="hover:text-eureka">Cursos</a>
-            <a href="{% url 'portal:turnos' %}" class="hover:text-eureka">Turnos</a>
+    <style>
+        html { scroll-behavior: smooth; }
+        ::selection { background: #EDFF00; color: #0B0D0F; }
+        .nav-link { position: relative; }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            left: 0; right: 0; bottom: -6px;
+            height: 2px;
+            background: #EDFF00;
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform .25s ease;
+        }
+        .nav-link:hover::after,
+        .nav-link.activo::after { transform: scaleX(1); }
+
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus {
+            -webkit-box-shadow: 0 0 0 1000px #15181C inset !important;
+            -webkit-text-fill-color: #ffffff !important;
+            caret-color: #ffffff;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+    </style>
+
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="bg-eureka-negro text-white font-sans antialiased selection:bg-eureka selection:text-eureka-negro">
+
+<header class="sticky top-0 z-50 border-b border-white/10 bg-eureka-negro/80 backdrop-blur-md">
+    <nav class="mx-auto flex h-20 max-w-6xl items-center justify-between px-4" aria-label="Principal">
+
+        <a href="{% url 'portal:home' %}" class="flex items-center gap-3 group">
+            <img src="{% static 'img/eureka_logo.png' %}" alt="Eureka Academy" class="h-12 w-auto transition-transform duration-300 group-hover:scale-105">
+        </a>
+
+        <!-- Menú de escritorio -->
+        <div class="hidden items-center gap-8 text-sm font-semibold md:flex">
+            <a href="{% url 'portal:cursos' %}" class="nav-link transition-colors hover:text-eureka {% if request.path == '/cursos/' %}activo text-eureka{% endif %}">Cursos</a>
+            <a href="{% url 'portal:turnos' %}" class="nav-link transition-colors hover:text-eureka {% if request.path == '/turnos/' %}activo text-eureka{% endif %}">Turnos</a>
+
             {% if user.is_authenticated %}
-                <a href="{% url 'portal:mi_cuenta' %}" class="hover:text-eureka">Mi cuenta</a>
-                <form method="post" action="{% url 'logout' %}" class="inline">
+                <a href="{% url 'portal:mi_cuenta' %}" class="nav-link transition-colors hover:text-eureka {% if request.path == '/mi-cuenta/' %}activo text-eureka{% endif %}">Mi cuenta</a>
+                <form method="post" action="{% url 'logout' %}">
                     {% csrf_token %}
-                    <button type="submit" class="hover:text-eureka">Salir</button>
+                    <button type="submit" class="rounded-full border border-white/15 px-4 py-2 text-white/80 transition hover:border-eureka hover:text-eureka">Salir</button>
                 </form>
             {% else %}
-                <a href="{% url 'login' %}" class="bg-eureka text-eureka-negro px-4 py-2 rounded-full font-bold">Ingresar</a>
+                <a href="{% url 'login' %}" class="rounded-full border border-white/15 px-4 py-2 text-white/80 transition hover:border-eureka hover:text-eureka">Ingresar</a>
+                <a href="{% url 'registro' %}" class="rounded-full bg-eureka px-5 py-2.5 font-bold text-eureka-negro shadow-glow transition hover:bg-eureka-hover">Crear cuenta</a>
             {% endif %}
         </div>
+
+        <!-- Botón menú móvil -->
+        <button type="button" id="menu-toggle" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 md:hidden" aria-controls="menu-movil" aria-expanded="false" aria-label="Abrir menú">
+            <svg id="icono-abrir" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h10"/>
+            </svg>
+            <svg id="icono-cerrar" class="hidden h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/>
+            </svg>
+        </button>
     </nav>
+
+    <!-- Menú móvil desplegable -->
+    <div id="menu-movil" class="hidden border-t border-white/10 bg-eureka-carbon md:hidden">
+        <div class="flex flex-col gap-1 px-4 py-4 font-semibold">
+            <a href="{% url 'portal:cursos' %}" class="rounded-xl px-4 py-3 hover:bg-white/5 hover:text-eureka">Cursos</a>
+            <a href="{% url 'portal:turnos' %}" class="rounded-xl px-4 py-3 hover:bg-white/5 hover:text-eureka">Turnos</a>
+
+            {% if user.is_authenticated %}
+                <a href="{% url 'portal:mi_cuenta' %}" class="rounded-xl px-4 py-3 hover:bg-white/5 hover:text-eureka">Mi cuenta</a>
+                <form method="post" action="{% url 'logout' %}" class="mt-2">
+                    {% csrf_token %}
+                    <button type="submit" class="w-full rounded-full border border-white/15 px-4 py-3 text-left hover:border-eureka hover:text-eureka">Salir</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}" class="mt-2 rounded-full border border-white/15 px-4 py-3 text-center hover:border-eureka hover:text-eureka">Ingresar</a>
+                <a href="{% url 'registro' %}" class="rounded-full bg-eureka px-4 py-3 text-center font-bold text-eureka-negro">Crear cuenta</a>
+            {% endif %}
+        </div>
+    </div>
 </header>
+
+{% if messages %}
+<div class="mx-auto mt-6 max-w-6xl space-y-3 px-4">
+    {% for message in messages %}
+    <div class="rounded-xl border px-5 py-4 text-sm font-semibold
+        {% if message.tags == 'success' %}border-eureka/40 bg-eureka/10 text-eureka
+        {% elif message.tags == 'error' %}border-red-500/40 bg-red-500/10 text-red-300
+        {% else %}border-white/15 bg-white/5 text-white/80{% endif %}">
+        {{ message }}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
 
 <main class="min-h-[70vh]">
     {% block content %}{% endblock %}
 </main>
 
-<footer class="border-t border-white/10 mt-16">
-    <div class="max-w-6xl mx-auto px-4 py-8 flex flex-col md:flex-row gap-4 justify-between text-sm text-white/60">
-        <p>Eureka Academy · Escuela de música · 3 e/ 58 y 59 #1266, La Plata</p>
-        <p>Desarrollado por MJ TechSport</p>
+<footer class="mt-24 border-t border-white/10 bg-eureka-carbon">
+    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-3">
+        <div>
+            <img src="{% static 'img/eureka_logo.png' %}" alt="Eureka Academy" class="h-12 w-auto">
+            <p class="mt-5 max-w-xs text-sm leading-relaxed text-white/60">
+                Escuela de música en La Plata. Producción, DJ, canto y más, con salas y grabación para practicar.
+            </p>
+        </div>
+
+        <div>https://www.youtube.com/playlist?list=PLRdhpgNzwiw4
+            <h3 class="font-display text-sm font-bold uppercase tracking-widest text-eureka">Navegación</h3>
+            <ul class="mt-5 space-y-3 text-sm text-white/70">
+                <li><a href="{% url 'portal:cursos' %}" class="transition hover:text-eureka">Cursos</a></li>
+                <li><a href="{% url 'portal:turnos' %}" class="transition hover:text-eureka">Reservar turno</a></li>
+                {% if user.is_authenticated %}
+                    <li><a href="{% url 'portal:mi_cuenta' %}" class="transition hover:text-eureka">Mi cuenta</a></li>
+                {% else %}
+                    <li><a href="{% url 'registro' %}" class="transition hover:text-eureka">Crear cuenta</a></li>
+                {% endif %}
+            </ul>
+        </div>
+
+        <div>
+            <h3 class="font-display text-sm font-bold uppercase tracking-widest text-eureka">Contacto</h3>
+            <ul class="mt-5 space-y-3 text-sm text-white/70">
+                <li>3 e/ 58 y 59 #1266, La Plata</li>
+                <li><a href="https://www.instagram.com/eurekaacademy.lp" target="_blank" rel="noopener" class="transition hover:text-eureka">Instagram</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="border-t border-white/10">
+        <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-white/50 md:flex-row">
+            <p>© {% now "Y" %} Eureka Academy. Todos los derechos reservados.</p>
+            <p>Desarrollado por <span class="font-bold text-white/80">MJ TechSport</span></p>
+        </div>
     </div>
 </footer>
 
+<script>
+    (function () {
+        const boton = document.getElementById('menu-toggle');
+        const menu = document.getElementById('menu-movil');
+        const abrir = document.getElementById('icono-abrir');
+        const cerrar = document.getElementById('icono-cerrar');
+
+        boton.addEventListener('click', function () {
+            const estabaAbierto = !menu.classList.contains('hidden');
+            menu.classList.toggle('hidden');
+            abrir.classList.toggle('hidden', !estabaAbierto ? true : false);
+            cerrar.classList.toggle('hidden', !estabaAbierto ? false : true);
+            boton.setAttribute('aria-expanded', String(!estabaAbierto));
+            boton.setAttribute('aria-label', estabaAbierto ? 'Abrir menú' : 'Cerrar menú');
+        });
+    })();
+</script>
+
+{% block scripts %}{% endblock %}
 </body>
 </html>
