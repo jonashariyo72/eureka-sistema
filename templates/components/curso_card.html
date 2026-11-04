@@ -1,14 +1,25 @@
 {% load static %}
 {% load eureka_ui %}
-<article class="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-eureka-carbon transition duration-300 hover:-translate-y-1 hover:border-eureka/40 hover:shadow-glow">
-    <div class="relative aspect-[4/3] overflow-hidden">
+<article class="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-eureka-carbon transition duration-300 hover:-translate-y-1 hover:border-eureka/40 hover:shadow-glow">
+
+    <!-- Imagen con badges -->
+    <div class="relative aspect-[4/3] shrink-0 overflow-hidden bg-gradient-to-br from-eureka-carbon to-eureka-negro">
+        {% if curso.imagen %}
         <img src="{% static curso.imagen %}" alt="{{ curso.nombre }}" loading="lazy"
-             class="h-full w-full object-cover transition duration-700 group-hover:scale-105">
+             class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+             onerror="this.remove()">
+        {% endif %}
+
         <div class="absolute inset-0 bg-gradient-to-t from-eureka-carbon via-transparent to-transparent"></div>
+
+        <span class="pointer-events-none absolute inset-0 flex items-center justify-center font-display text-4xl font-extrabold text-white/10">
+            EUREKA!
+        </span>
 
         <div class="absolute left-4 top-4">
             {% include 'components/badge.html' with texto=curso.categoria tono='neutro' %}
         </div>
+
         <div class="absolute right-4 top-4">
             {% if curso.estado == 'disponible' %}
                 {% include 'components/badge.html' with texto='Disponible' tono='exito' %}
@@ -22,8 +33,9 @@
         </div>
     </div>
 
+    <!-- Contenido -->
     <div class="flex flex-1 flex-col p-6">
-        <h3 class="font-display text-xl font-bold">{{ curso.nombre }}</h3>
+        <h3 class="font-display text-xl font-bold leading-tight">{{ curso.nombre }}</h3>
         <p class="mt-1 text-sm text-white/60">
             {{ curso.nivel }}{% if curso.duracion %} · {{ curso.duracion }}{% endif %}
         </p>
@@ -36,15 +48,10 @@
         </div>
 
         <div class="mt-auto pt-6">
-            {% if curso.estado == 'disponible' or curso.estado == 'ultimos' %}
-                {% include 'components/boton.html' with texto='Anotarme' variante='primario' ancho='full' %}
-            {% elif curso.estado == 'completo' %}
-                {% include 'components/boton.html' with texto='Lista de espera' variante='secundario' ancho='full' %}
-            {% else %}
-                <button type="button" disabled class="{% boton_clases 'secundario' 'md' 'full' %} cursor-not-allowed opacity-50">
-                    Próximamente
-                </button>
-            {% endif %}
+            <a href="{% url 'cursos:detalle' curso.pk %}" class="{% boton_clases 'primario' 'md' 'full' %}">
+                {% if curso.estado == 'completo' %}Ver lista de espera{% elif curso.estado == 'proximamente' %}Ver detalles{% else %}Anotarme{% endif %}
+            </a>
         </div>
     </div>
+
 </article>

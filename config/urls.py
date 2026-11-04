@@ -13,5 +13,6 @@ urlpatterns = [
     ), name='login'),
     path('accounts/logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('accounts/registro/', accounts_views.registro, name='registro'),
+    path('curso/', include('cursos.urls')),
     path('', include('portal.urls')),
 ]

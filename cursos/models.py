@@ -50,7 +50,9 @@ class Curso(models.Model):
         help_text='Ruta dentro de static, por ejemplo img/fotos/eureka-dj-mezcla.jpg',
     )
     activo = models.BooleanField(default=True)
-
+    descripcion = models.TextField(blank=True, help_text='Qué es el curso, para quién es.')
+    que_aprenderas = models.TextField(blank=True, help_text='Un punto por línea.')
+    
     class Meta:
         ordering = ['disciplina__nombre', 'nombre']
 
@@ -60,6 +62,10 @@ class Curso(models.Model):
     def precio_desde(self):
         tarifa = self.tarifas.filter(monto__isnull=False).order_by('monto').first()
         return f'Desde {pesos(tarifa.monto)}' if tarifa else 'A confirmar'
+    
+    @property
+    def lineas_aprendizaje(self):
+        return [linea.strip() for linea in self.que_aprenderas.splitlines() if linea.strip()]
 
 
 class Comision(models.Model):
@@ -105,6 +111,10 @@ class Tarifa(models.Model):
     def __str__(self):
         return f'{self.curso} · día {self.dia_desde}-{self.dia_hasta} · {self.get_medio_display() if self.medio else "general"}'
 
+    @property
+    def monto_formateado(self):
+        return pesos(self.monto) if self.monto is not None else 'A confirmar'
+
 
 class Matricula(models.Model):
     anio = models.PositiveSmallIntegerField(unique=True)
@@ -112,6 +122,10 @@ class Matricula(models.Model):
 
     def __str__(self):
         return f'Matrícula {self.anio}: {pesos(self.monto)}'
+    
+    @property
+    def monto_formateado(self):
+        return pesos(self.monto)
 
 
 class Inscripcion(models.Model):
@@ -133,6 +147,7 @@ class Inscripcion(models.Model):
     creada = models.DateTimeField(auto_now_add=True)
     vence_en = models.DateTimeField(null=True, blank=True, help_text='Solo para reservas pendientes de pago')
     forzada = models.BooleanField(default=False, help_text='Se cargó superando el cupo desde el panel')
+    mp_payment_id = models.CharField(max_length=40, blank=True, help_text='ID del pago en Mercado Pago')
     notas = models.CharField(max_length=200, blank=True)
 
     class Meta:

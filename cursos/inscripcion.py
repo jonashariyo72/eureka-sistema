@@ -1,5 +1,5 @@
 from datetime import timedelta
-from .models import Comision, Inscripcion
+from .models import Comision, Inscripcion, Matricula
 from django.db import transaction
 from django.utils import timezone
 
@@ -102,3 +102,15 @@ def _promover_espera(comision_id):
         siguiente.save(update_fields=['estado', 'vence_en'])
         promovidas += 1
     return promovidas
+
+def monto_matricula(alumno, periodo):
+    """0 si el alumno viene de un periodo anterior confirmado; si no, la matrícula del año."""
+    viene_de_periodo_anterior = Inscripcion.objects.filter(
+        alumno=alumno,
+        estado=Inscripcion.Estado.CONFIRMADA,
+        comision__periodo__fin_cursada__lt=periodo.inicio_cursada,
+    ).exists()
+    if viene_de_periodo_anterior:
+        return 0
+    matricula = Matricula.objects.filter(anio=periodo.inicio_cursada.year).first()
+    return matricula.monto if matricula else 22500

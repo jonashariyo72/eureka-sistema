@@ -90,3 +90,5 @@ EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = 'Eureka Academy <hola@eurekkka.com>'
+
+MP_ACCESS_TOKEN = config('MP_ACCESS_TOKEN', default='')

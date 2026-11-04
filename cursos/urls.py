@@ -1,0 +1,11 @@
+from django.urls import path
+from . import views
+
+app_name = 'cursos'
+
+urlpatterns = [
+    path('<int:curso_id>/', views.detalle, name='detalle'),
+    path('<int:curso_id>/anotarme/', views.anotarse, name='anotarse'),
+    path('pago/retorno/', views.pago_retorno, name='pago_retorno'),
+    path('pago/webhook/', views.pago_webhook, name='pago_webhook'),
+]

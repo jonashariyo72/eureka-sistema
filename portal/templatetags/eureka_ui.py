@@ -44,3 +44,9 @@ def boton_clases(variante='primario', tamano='md', ancho='auto'):
 def badge_clases(tono='neutro'):
     base = 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-widest'
     return f"{base} {BADGE_TONOS.get(tono or 'neutro', BADGE_TONOS['neutro'])}"
+
+@register.filter
+def pesos(valor):
+    if valor is None:
+        return 'A confirmar'
+    return f"${valor:,}".replace(',', '.')
