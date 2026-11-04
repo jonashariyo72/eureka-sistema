@@ -167,3 +167,40 @@ class Inscripcion(models.Model):
     @property
     def activa(self):
         return self.estado in (self.Estado.RESERVADA, self.Estado.CONFIRMADA, self.Estado.ESPERA)
+
+class SesionClase(models.Model):
+    comision = models.ForeignKey(Comision, on_delete=models.CASCADE, related_name='sesiones')
+    fecha = models.DateField()
+    hora_inicio = models.TimeField()
+    hora_fin = models.TimeField()
+    activa = models.BooleanField(default=True)
+    creada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-fecha', '-hora_inicio']
+        constraints = [
+            models.UniqueConstraint(fields=['comision', 'fecha', 'hora_inicio'], name='sesion_unica'),
+        ]
+
+    def __str__(self):
+        return f'{self.comision} · {self.fecha:%d/%m} {self.hora_inicio:%H:%M}'
+
+
+class Asistencia(models.Model):
+    class Metodo(models.TextChoices):
+        QR = 'QR', 'Escaneo de QR'
+        MANUAL = 'MAN', 'Cargada por administración'
+
+    sesion = models.ForeignKey(SesionClase, on_delete=models.CASCADE, related_name='asistencias')
+    alumno = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='asistencias')
+    metodo = models.CharField(max_length=3, choices=Metodo.choices, default=Metodo.QR)
+    registrada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['registrada']
+        constraints = [
+            models.UniqueConstraint(fields=['sesion', 'alumno'], name='asistencia_unica_por_sesion'),
+        ]
+
+    def __str__(self):
+        return f'{self.alumno} · {self.sesion}'

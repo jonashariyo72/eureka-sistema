@@ -1,13 +1,14 @@
 import json
 import logging
-
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from .asistencia import registrar_asistencia
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
-
 from .inscripcion import YaInscripto, inscribir, lugares_ocupados, monto_matricula
 from .mercadopago import confirmar_pago, crear_preferencia
 from .models import Comision, Curso, Inscripcion, Matricula
@@ -118,3 +119,14 @@ def pago_webhook(request):
             logger.exception('Error en webhook de pago %s', payment_id)
 
     return HttpResponse(status=200)
+
+@login_required
+def asistencia_qr(request, token):
+    """Página que abre el celular al escanear. Registra la asistencia con JavaScript."""
+    return render(request, 'cursos/asistencia_qr.html', {'token': token})
+
+
+@login_required
+@require_POST
+def asistencia_registrar(request, token):
+    return JsonResponse(registrar_asistencia(request.user, token))

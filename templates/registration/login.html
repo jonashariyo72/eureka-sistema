@@ -27,11 +27,11 @@
             <h1 class="mt-3 font-display text-4xl font-extrabold">Ingresar</h1>
             <p class="mt-3 text-white/60">Usá tu email y contraseña para ver tus cursos y turnos.</p>
 
-            {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}
             <div class="mt-8 rounded-xl border border-red-500/40 bg-red-500/10 px-5 py-4 text-sm font-semibold text-red-300">
-                Email o contraseña incorrectos.
+                {{ error }}
             </div>
-            {% endif %}
+            {% endfor %}
 
             <form method="post" autocomplete="off" class="mt-10 space-y-6">
                 {% csrf_token %}
@@ -45,6 +45,9 @@
             <p class="mt-8 text-center text-sm text-white/60">
                 ¿Sos alumno nuevo?
                 <a href="{% url 'registro' %}" class="font-bold text-eureka hover:underline">Creá tu cuenta</a>
+            </p>
+            <p class="mt-4 text-center text-xs text-white/40">
+                ¿Sos del equipo? <a href="{% url 'panel:ingreso' %}" class="font-bold text-eureka">Acceso del panel</a>
             </p>
         </div>
     </div>

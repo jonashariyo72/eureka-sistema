@@ -1,0 +1,23 @@
+{% load eureka_ui %}
+<article class="group flex flex-col rounded-2xl border border-white/10 bg-eureka-carbon p-6 transition duration-300 hover:-translate-y-1 hover:border-eureka/40 hover:shadow-glow">
+    <div class="flex items-start justify-between gap-3">
+        <p class="text-xs font-bold uppercase tracking-widest text-white/50">{{ item.obj.comision.curso.disciplina.nombre }}</p>
+        {% include 'components/badge.html' with texto=item.etiqueta tono=item.tono %}
+    </div>
+
+    <h3 class="mt-4 font-display text-xl font-bold leading-tight">{{ item.obj.comision.curso.nombre }}</h3>
+    <p class="mt-2 text-sm text-white/60">{{ item.obj.comision.periodo.nombre }} · {{ item.obj.comision.dia_hora }}</p>
+
+    {% if item.obj.estado == 'RES' and item.obj.vence_en %}
+    <p class="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
+        Reservado hasta el {{ item.obj.vence_en|date:"d/m/Y H:i" }} hs. Completá el pago para confirmar tu lugar.
+    </p>
+    {% endif %}
+
+    <div class="mt-auto flex flex-wrap gap-3 pt-6">
+        {% if item.obj.estado == 'RES' %}
+            <a href="{% url 'cursos:detalle' item.obj.comision.curso.pk %}" class="{% boton_clases 'primario' 'sm' %}">Completar pago</a>
+        {% endif %}
+        <a href="{% url 'cursos:detalle' item.obj.comision.curso.pk %}" class="{% boton_clases 'fantasma' 'sm' %}">Ver curso →</a>
+    </div>
+</article>

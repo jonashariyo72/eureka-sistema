@@ -9,7 +9,7 @@ from .models import Usuario
 CLASE_INPUT = 'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:border-eureka outline-none'
 
 
-class LoginForm(AuthenticationForm):
+class _EmailLoginForm(AuthenticationForm):
     username = forms.EmailField(label='Email', widget=forms.EmailInput(attrs={'autofocus': True}))
 
     def __init__(self, *args, **kwargs):
@@ -24,6 +24,26 @@ class LoginForm(AuthenticationForm):
             'placeholder': '••••••••',
             'class': CLASE_INPUT,
         })
+
+
+class LoginForm(_EmailLoginForm):
+    """Ingreso de alumnos. Los administradores tienen su propio acceso."""
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.user_cache is not None and self.user_cache.rol == 'ADMIN':
+            raise forms.ValidationError('Los administradores ingresan por el acceso del panel.')
+        return cleaned
+
+
+class AdminLoginForm(_EmailLoginForm):
+    """Ingreso del equipo: solo acepta cuentas con rol de administrador."""
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.user_cache is not None and self.user_cache.rol != 'ADMIN':
+            raise forms.ValidationError('Esta cuenta no tiene acceso al panel. Ingresá desde el acceso de alumnos.')
+        return cleaned
 
 
 class FormularioConClave(forms.ModelForm):

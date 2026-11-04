@@ -8,4 +8,6 @@ urlpatterns = [
     path('<int:curso_id>/anotarme/', views.anotarse, name='anotarse'),
     path('pago/retorno/', views.pago_retorno, name='pago_retorno'),
     path('pago/webhook/', views.pago_webhook, name='pago_webhook'),
+    path('asistencia/qr/<str:token>/', views.asistencia_qr, name='asistencia_qr'),
+    path('asistencia/qr/<str:token>/registrar/', views.asistencia_registrar, name='asistencia_registrar'),
 ]

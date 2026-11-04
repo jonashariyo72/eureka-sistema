@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Generar QR de clase · Eureka Academy{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-5xl px-4 py-12">
+    <p class="text-xs font-bold uppercase tracking-[0.25em] text-eureka">Panel</p>
+    <h1 class="mt-2 font-display text-3xl font-extrabold">Generar QR de clase</h1>
+
+    <div class="mt-10 grid gap-8 md:grid-cols-5">
+        <form method="post" class="space-y-5 rounded-3xl border border-white/10 bg-eureka-carbon p-7 md:col-span-3">
+            {% csrf_token %}
+            {% for field in form %}
+                {% include 'components/campo.html' %}
+            {% endfor %}
+            {% include 'components/boton.html' with texto='Generar QR de clase' tipo='submit' variante='primario' ancho='full' %}
+        </form>
+
+        <div class="rounded-3xl border border-white/10 bg-eureka-carbon p-7 md:col-span-2">
+            <h2 class="font-display text-lg font-bold">Clases recientes</h2>
+            <ul class="mt-5 space-y-3">
+                {% for s in sesiones %}
+                <li>
+                    <a href="{% url 'panel:asistencia_sesion' s.pk %}" class="block rounded-xl border border-white/10 p-4 hover:border-eureka/40">
+                        <span class="block font-bold">{{ s.comision.curso.nombre }}</span>
+                        <span class="block text-sm text-white/60">{{ s.fecha|date:"d/m/Y" }} · {{ s.hora_inicio|time:"H:i" }} hs</span>
+                    </a>
+                </li>
+                {% empty %}
+                <li class="text-sm text-white/50">Todavía no generaste ninguna clase.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</section>
+{% endblock %}

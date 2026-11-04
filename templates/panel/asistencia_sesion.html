@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}QR de clase · Eureka Academy{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-5xl px-4 py-12">
+    <p class="text-xs font-bold uppercase tracking-[0.25em] text-eureka">Asistencia</p>
+    <h1 class="mt-2 font-display text-3xl font-extrabold">{{ sesion.comision.curso.nombre }}</h1>
+    <p class="mt-2 text-white/60">
+        {{ sesion.comision.periodo.nombre }} · {{ sesion.fecha|date:"l d/m/Y" }} · {{ sesion.hora_inicio|time:"H:i" }} a {{ sesion.hora_fin|time:"H:i" }} hs
+    </p>
+
+    <div class="mt-10 grid gap-8 md:grid-cols-2">
+        <div class="rounded-3xl border border-white/10 bg-eureka-carbon p-8 text-center">
+            <div class="inline-block rounded-2xl bg-white p-4">
+                <img id="qr" src="{% url 'panel:qr_png' sesion.pk %}" alt="QR de asistencia" width="280" height="280">
+            </div>
+            <p class="mt-5 text-sm text-white/60">El código cambia cada 30 segundos. Mostralo en el aula para que los alumnos lo escaneen.</p>
+            <p id="actualizado" class="mt-2 text-xs text-white/40"></p>
+            <a id="enlace" href="#" target="_blank" class="mt-4 inline-block text-xs font-bold text-eureka hover:underline">
+                Abrir enlace de prueba
+            </a>
+        </div>
+
+        <div class="rounded-3xl border border-white/10 bg-eureka-carbon p-8">
+            <div class="flex items-center justify-between">
+                <h2 class="font-display text-xl font-bold">Presentes</h2>
+                <span id="contador" class="font-display text-3xl font-extrabold text-eureka">0</span>
+            </div>
+            <ul id="lista" class="mt-6 divide-y divide-white/10"></ul>
+            <p id="vacio" class="mt-6 text-sm text-white/50">Todavía nadie escaneó el QR.</p>
+        </div>
+    </div>
+</section>
+
+<script>
+(function () {
+    const img = document.getElementById('qr');
+    const base = "{% url 'panel:qr_png' sesion.pk %}";
+    const lista = document.getElementById('lista');
+    const vacio = document.getElementById('vacio');
+    const contador = document.getElementById('contador');
+    const actualizado = document.getElementById('actualizado');
+    const enlace = document.getElementById('enlace');
+    const urlAsistentes = "{% url 'panel:asistentes_json' sesion.pk %}";
+
+    function refrescarQR() {
+        img.src = base + '?t=' + Date.now();
+        actualizado.textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-AR', {
+            hour: '2-digit', minute: '2-digit', second: '2-digit',
+        });
+    }
+
+    function refrescarAsistentes() {
+        fetch(urlAsistentes, { credentials: 'same-origin' })
+            .then(r => r.json())
+            .then(datos => {
+                enlace.href = datos.url;
+                lista.innerHTML = '';
+                datos.asistentes.forEach(a => {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-center justify-between py-3';
+                    const nombre = document.createElement('span');
+                    nombre.className = 'font-semibold';
+                    nombre.textContent = a.nombre;
+                    const detalle = document.createElement('span');
+                    detalle.className = 'text-xs text-white/50';
+                    detalle.textContent = a.hora + ' · ' + a.metodo;
+                    li.append(nombre, detalle);
+                    lista.appendChild(li);
+                });
+                contador.textContent = datos.asistentes.length;
+                vacio.classList.toggle('hidden', datos.asistentes.length > 0);
+            });
+    }
+
+    refrescarQR();
+    refrescarAsistentes();
+    setInterval(refrescarQR, 25000);
+    setInterval(refrescarAsistentes, 10000);
+})();
+</script>
+{% endblock %}
