@@ -1,116 +1,94 @@
 from datetime import timedelta
-from .models import Comision, Inscripcion, Matricula
+
 from django.db import transaction
-from django.utils import timezone
 
-from .models import Inscripcion
+from accounts.models import ClaveMatricula
+from .models import Comision, Inscripcion, Matricula
 
-HORAS_RESERVA = 48
+MATRICULA_POR_DEFECTO = 22500
+DIAS_SIN_CURSAR = 92
 
 
 class YaInscripto(Exception):
     pass
 
 
+class CursoCompleto(Exception):
+    pass
+
+
 def lugares_ocupados(comision):
-    """Cuenta los lugares que no están libres: reservas, confirmadas y ocupadas por cupo."""
-    return comision.inscripciones.filter(
-        estado__in=[Inscripcion.Estado.RESERVADA, Inscripcion.Estado.CONFIRMADA],
-    ).count()
+    """Ocupa lugar quien tiene la inscripción confirmada (pago aprobado o carga de administración)."""
+    return comision.inscripciones.filter(estado=Inscripcion.Estado.CONFIRMADA).count()
 
 
 def hay_cupo(comision):
     return lugares_ocupados(comision) < comision.cupo
 
 
-@transaction.atomic
-def inscribir(alumno, comision, origen=Inscripcion.Origen.WEB, forzar=False, notas=''):
-    """
-    Reserva un lugar en la comisión.
-    - Si hay cupo: queda RESERVADA por 48 horas hasta que pague.
-    - Si no hay cupo: queda en LISTA DE ESPERA.
-    - Si forzar=True (solo administración): se reserva aunque no haya cupo, marcada como forzada.
-    """
-    # Bloquea la comisión para que dos inscripciones simultáneas no ocupen el último lugar
-    comision = type(comision).objects.select_for_update().get(pk=comision.pk)
-
-    existente = Inscripcion.objects.filter(
-        alumno=alumno, comision=comision,
-        estado__in=[Inscripcion.Estado.RESERVADA, Inscripcion.Estado.CONFIRMADA, Inscripcion.Estado.ESPERA],
+def inscripcion_activa(alumno, comision):
+    return Inscripcion.objects.filter(
+        alumno=alumno,
+        comision=comision,
+        estado=Inscripcion.Estado.CONFIRMADA,
     ).first()
-    if existente:
-        raise YaInscripto(f'{alumno} ya está anotado en {comision}.')
 
-    if hay_cupo(comision) or forzar:
-        return Inscripcion.objects.create(
-            alumno=alumno,
-            comision=comision,
-            estado=Inscripcion.Estado.RESERVADA,
-            origen=origen,
-            vence_en=timezone.now() + timedelta(hours=HORAS_RESERVA),
-            forzada=forzar and not hay_cupo(comision),
-            notas=notas,
-        )
+
+@transaction.atomic
+def confirmar_lugar(alumno, comision, origen=Inscripcion.Origen.WEB, notas='', forzar=False):
+    """
+    Única función que ocupa un lugar. Si el cupo está completo y no se fuerza desde administración,
+    levanta CursoCompleto. Si el alumno ya estaba confirmado, devuelve la misma inscripción.
+    """
+    comision = Comision.objects.select_for_update().get(pk=comision.pk)
+
+    existente = inscripcion_activa(alumno, comision)
+    if existente:
+        return existente
+
+    if not hay_cupo(comision) and not forzar:
+        raise CursoCompleto(f'La comisión {comision} no tiene lugares disponibles.')
 
     return Inscripcion.objects.create(
         alumno=alumno,
         comision=comision,
-        estado=Inscripcion.Estado.ESPERA,
+        estado=Inscripcion.Estado.CONFIRMADA,
         origen=origen,
-        notas=notas,
+        forzada=forzar and not hay_cupo(comision),
+        notas=notas[:200],
     )
 
 
-@transaction.atomic
-def liberar_vencidas():
-    """
-    Pasa a VENCIDA las reservas sin pagar después de 48 horas
-    y promueve al primero de la lista de espera de cada comisión.
-    """
-    ahora = timezone.now()
-    vencidas = list(
-        Inscripcion.objects.select_for_update().filter(
-            estado=Inscripcion.Estado.RESERVADA, vence_en__lt=ahora,
-        )
+def cargar_inscripcion_admin(alumno, comision, forzar=False, notas=''):
+    if inscripcion_activa(alumno, comision):
+        raise YaInscripto(f'{alumno} ya está anotado en {comision}.')
+    return confirmar_lugar(
+        alumno,
+        comision,
+        origen=Inscripcion.Origen.ADMIN,
+        notas=notas or 'Cargada por administración',
+        forzar=forzar,
     )
 
-    comisiones_afectadas = set()
-    for inscripcion in vencidas:
-        inscripcion.estado = Inscripcion.Estado.VENCIDA
-        inscripcion.save(update_fields=['estado'])
-        comisiones_afectadas.add(inscripcion.comision_id)
 
-    promovidas = 0
-    for comision_id in comisiones_afectadas:
-        promovidas += _promover_espera(comision_id)
+def tiene_matricula_exenta(alumno):
+    return ClaveMatricula.objects.filter(usada_por=alumno).exists()
 
-    return len(vencidas), promovidas
-
-
-def _promover_espera(comision_id):
-    from .models import Comision
-    comision = Comision.objects.select_for_update().get(pk=comision_id)
-    promovidas = 0
-    while hay_cupo(comision):
-        siguiente = (Inscripcion.objects
-                     .filter(comision=comision, estado=Inscripcion.Estado.ESPERA)
-                     .order_by('creada').first())
-        if not siguiente:
-            break
-        siguiente.estado = Inscripcion.Estado.RESERVADA
-        siguiente.vence_en = timezone.now() + timedelta(hours=HORAS_RESERVA)
-        siguiente.save(update_fields=['estado', 'vence_en'])
-        promovidas += 1
-    return promovidas
 
 def monto_matricula(alumno, periodo):
-    """0 si el alumno viene de un periodo anterior confirmado; si no, la matrícula del año."""
-    viene_de_periodo_anterior = Inscripcion.objects.filter(
+    """0 si tiene clave de alumno existente o si continúa de un periodo anterior. Si no, la matrícula."""
+    if tiene_matricula_exenta(alumno):
+        return 0
+
+    desde = periodo.inicio_cursada - timedelta(days=DIAS_SIN_CURSAR)
+    continua = Inscripcion.objects.filter(
         alumno=alumno,
         estado=Inscripcion.Estado.CONFIRMADA,
-        comision__periodo__fin_cursada__lt=periodo.inicio_cursada,
+        comision__periodo__inicio_cursada__lt=periodo.inicio_cursada,
+        comision__periodo__fin_cursada__gte=desde,
     ).exists()
-    if viene_de_periodo_anterior:
+    if continua:
         return 0
+
     matricula = Matricula.objects.filter(anio=periodo.inicio_cursada.year).first()
-    return matricula.monto if matricula else 22500
+    return matricula.monto if matricula else MATRICULA_POR_DEFECTO

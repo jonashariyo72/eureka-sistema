@@ -3,12 +3,14 @@ import hmac
 import io
 import time
 from datetime import datetime
+
 import qrcode
 from django.conf import settings
 from django.db import IntegrityError
 from django.urls import reverse
 from django.utils import timezone
 
+from .inscripcion import inscripcion_activa
 from .models import Asistencia, Inscripcion, SesionClase
 
 INTERVALO = 30  # segundos que dura cada QR
@@ -91,21 +93,12 @@ def registrar_asistencia(alumno, token):
         )
 
     comision = sesion.comision
-    estados = set(Inscripcion.objects.filter(alumno=alumno, comision=comision)
-                  .values_list('estado', flat=True))
+    inscripcion = inscripcion_activa(alumno, comision)
 
-    if Inscripcion.Estado.CONFIRMADA not in estados:
-        if Inscripcion.Estado.RESERVADA in estados:
-            return _resultado(
-                'error', 'Pago pendiente',
-                'Tu lugar todavía no está confirmado. Completá el pago de la matrícula para registrar asistencia.',
-            )
-        if Inscripcion.Estado.ESPERA in estados:
-            return _resultado(
-                'error', 'Estás en lista de espera',
-                'Todavía no tenés lugar confirmado en esta comisión.',
-            )
+    if inscripcion is None:
         return _resultado('error', 'No estás anotado en esta clase', 'No tenés una inscripción confirmada en esta comisión.')
+    if inscripcion.estado != Inscripcion.Estado.CONFIRMADA:
+        return _resultado('error', 'Todavía no tenés lugar confirmado en esta comisión.')
 
     try:
         Asistencia.objects.create(sesion=sesion, alumno=alumno, metodo=Asistencia.Metodo.QR)

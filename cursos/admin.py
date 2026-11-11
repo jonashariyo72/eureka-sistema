@@ -1,9 +1,8 @@
-from django.contrib import admin
-from .models import Comision, Curso, Disciplina, Inscripcion, Matricula, Periodo, Tarifa
 from django import forms
 from django.contrib import admin, messages
-from django.utils import timezone
-from .inscripcion import inscribir, YaInscripto
+
+from .inscripcion import YaInscripto, cargar_inscripcion_admin, lugares_ocupados
+from .models import Comision, Curso, Disciplina, Inscripcion, Matricula, Periodo, Tarifa
 
 
 class ComisionInline(admin.TabularInline):
@@ -43,18 +42,17 @@ class ComisionAdmin(admin.ModelAdmin):
 
     @admin.display(description='Ocupados')
     def ocupados(self, obj):
-        return obj.inscripciones.filter(
-            estado__in=['RES', 'CON'],
-        ).count()
+        return lugares_ocupados(obj)
 
     @admin.display(description='Libres')
     def libres(self, obj):
-        return max(obj.cupo - self.ocupados(obj), 0)
+        return max(obj.cupo - lugares_ocupados(obj), 0)
 
 
 @admin.register(Matricula)
 class MatriculaAdmin(admin.ModelAdmin):
     list_display = ('anio', 'monto')
+
 
 class InscripcionAdminForm(forms.ModelForm):
     """Formulario para cargar inscripciones a mano desde el panel."""
@@ -72,64 +70,39 @@ class InscripcionAdminForm(forms.ModelForm):
 @admin.register(Inscripcion)
 class InscripcionAdmin(admin.ModelAdmin):
     form = InscripcionAdminForm
-    list_display = ('alumno', 'comision', 'estado', 'origen', 'forzada', 'vence_en', 'creada')
+    list_display = ('alumno', 'comision', 'estado', 'origen', 'forzada', 'creada')
     list_filter = ('estado', 'origen', 'forzada', 'comision__periodo', 'comision__curso__disciplina')
     search_fields = ('alumno__email', 'alumno__first_name', 'alumno__last_name', 'alumno__dni', 'comision__curso__nombre')
-    readonly_fields = ('estado', 'origen', 'forzada', 'vence_en', 'creada')
+    readonly_fields = ('estado', 'origen', 'forzada', 'creada')
     list_select_related = ('alumno', 'comision__curso', 'comision__periodo')
-    actions = ['confirmar_pago', 'cancelar_inscripcion']
+    actions = ['dar_de_baja']
 
     def save_model(self, request, obj, form, change):
         if change:
-            # Edición de una inscripción existente: no se recalcula el cupo
             super().save_model(request, obj, form, change)
             return
 
-        forzar = form.cleaned_data.get('forzar_cupo', False)
         try:
-            creada = inscribir(
+            creada = cargar_inscripcion_admin(
                 alumno=obj.alumno,
                 comision=obj.comision,
-                origen=Inscripcion.Origen.ADMIN,
-                forzar=forzar,
+                forzar=form.cleaned_data.get('forzar_cupo', False),
                 notas=obj.notas,
             )
         except YaInscripto as error:
             self.message_user(request, str(error), level=messages.ERROR)
             return
 
-        # Reemplaza el objeto que todavía no se guardó por el que creó la lógica
         obj.pk = creada.pk
 
-        if creada.estado == Inscripcion.Estado.ESPERA:
-            self.message_user(
-                request,
-                f'La comisión está llena: {obj.alumno} quedó en lista de espera.',
-                level=messages.WARNING,
-            )
-        elif creada.forzada:
-            self.message_user(
-                request,
-                f'Cupo forzado: {obj.alumno} quedó reservado superando el cupo de la comisión.',
-                level=messages.WARNING,
-            )
+        if creada.forzada:
+            self.message_user(request, f'Cupo forzado: {obj.alumno} quedó confirmado superando el cupo.', level=messages.WARNING)
         else:
-            self.message_user(
-                request,
-                f'{obj.alumno} quedó reservado. Vence el {timezone.localtime(creada.vence_en):%d/%m %H:%M}.',
-                level=messages.SUCCESS,
-            )
+            self.message_user(request, f'{obj.alumno} quedó confirmado.', level=messages.SUCCESS)
 
-    @admin.action(description='Confirmar pago (matrícula o cuota recibida)')
-    def confirmar_pago(self, request, queryset):
-        actualizadas = queryset.filter(estado=Inscripcion.Estado.RESERVADA).update(
-            estado=Inscripcion.Estado.CONFIRMADA, vence_en=None,
+    @admin.action(description='Dar de baja (libera el lugar, sin reembolso)')
+    def dar_de_baja(self, request, queryset):
+        actualizadas = queryset.exclude(estado=Inscripcion.Estado.CANCELADA).update(
+            estado=Inscripcion.Estado.CANCELADA,
         )
-        self.message_user(request, f'{actualizadas} inscripción(es) confirmada(s).', level=messages.SUCCESS)
-
-    @admin.action(description='Cancelar inscripción')
-    def cancelar_inscripcion(self, request, queryset):
-        actualizadas = queryset.exclude(
-            estado__in=[Inscripcion.Estado.CANCELADA, Inscripcion.Estado.VENCIDA],
-        ).update(estado=Inscripcion.Estado.CANCELADA)
-        self.message_user(request, f'{actualizadas} inscripción(es) cancelada(s).', level=messages.SUCCESS)
+        self.message_user(request, f'{actualizadas} inscripción(es) dada(s) de baja.', level=messages.SUCCESS)

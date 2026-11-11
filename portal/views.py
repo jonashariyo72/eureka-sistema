@@ -1,8 +1,10 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.utils import timezone
-from cursos.inscripcion import lugares_ocupados
+
+from cursos.inscripcion import lugares_ocupados, tiene_matricula_exenta
 from cursos.models import Curso, Inscripcion, Matricula
+
 from .utils import estado_cupos
 
 
@@ -27,7 +29,12 @@ def cursos(request):
                 max(c.cupo - lugares_ocupados(c), 0)
                 for c in vigentes if c.periodo_id == periodo.id
             )
-            estado = 'proximamente' if periodo.inscripcion_desde > hoy else estado_cupos(lugares)
+            if periodo.inscripcion_desde > hoy:
+                estado = 'proximamente'
+            elif lugares == 0:
+                estado = 'completo'
+            else:
+                estado = estado_cupos(lugares)
         else:
             lugares = 0
             estado = 'proximamente'
@@ -53,19 +60,14 @@ def turnos(request):
 
 ESTADOS_VISUALES = {
     Inscripcion.Estado.CONFIRMADA: ('Confirmada', 'exito'),
-    Inscripcion.Estado.RESERVADA: ('Pago pendiente', 'alerta'),
-    Inscripcion.Estado.ESPERA: ('Lista de espera', 'neutro'),
-    Inscripcion.Estado.CANCELADA: ('Cancelada', 'agotado'),
-    Inscripcion.Estado.VENCIDA: ('Vencida', 'agotado'),
+    Inscripcion.Estado.CANCELADA: ('Dada de baja', 'agotado'),
 }
 
 
 def _item_inscripcion(ins):
     etiqueta, tono = ESTADOS_VISUALES.get(ins.estado, ('', 'neutro'))
     if ins.estado == Inscripcion.Estado.CONFIRMADA:
-        pago = 'Pagada con Mercado Pago' if 'Pagado en MP' in (ins.notas or '') else 'Confirmada'
-    elif ins.estado == Inscripcion.Estado.RESERVADA:
-        pago = 'Pendiente de pago'
+        pago = 'Pagada con Mercado Pago' if 'Pagado en MP' in (ins.notas or '') else 'Confirmada por administración'
     else:
         pago = '—'
     return {'obj': ins, 'etiqueta': etiqueta, 'tono': tono, 'pago': pago}
@@ -79,23 +81,16 @@ def mi_cuenta(request):
                      .order_by('-creada'))
     items = [_item_inscripcion(i) for i in inscripciones]
 
-    def de(estado):
-        return [i for i in items if i['obj'].estado == estado]
-
-    activas = de(Inscripcion.Estado.CONFIRMADA)
-    pendientes = de(Inscripcion.Estado.RESERVADA)
-    espera = de(Inscripcion.Estado.ESPERA)
-    historial = [i for i in items if i['obj'].estado in (
-        Inscripcion.Estado.CANCELADA, Inscripcion.Estado.VENCIDA)]
+    activas = [i for i in items if i['obj'].estado == Inscripcion.Estado.CONFIRMADA]
+    historial = [i for i in items if i['obj'].estado == Inscripcion.Estado.CANCELADA]
     matricula = Matricula.objects.order_by('-anio').first()
 
     return render(request, 'portal/mi_cuenta.html', {
         'activas': activas,
-        'pendientes': pendientes,
-        'espera': espera,
         'historial': historial,
-        'con_pagos': activas + pendientes,
+        'con_pagos': activas,
         'matricula': matricula.monto if matricula else 0,
         'es_alumno': bool(activas),
         'hay_actividad': bool(items),
+        'es_exento': tiene_matricula_exenta(request.user),
     })

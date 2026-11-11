@@ -68,7 +68,7 @@
     <nav class="mx-auto flex h-20 max-w-6xl items-center justify-between px-4" aria-label="Principal">
 
         <a href="{% url 'portal:home' %}" class="flex items-center gap-3 group">
-            <img src="{% static 'img/eureka_logo.png' %}" alt="Eureka Academy" class="h-12 w-auto transition-transform duration-300 group-hover:scale-105">
+            <img src="{% static 'img/eureka-logo.png' %}" alt="Eureka Academy" class="h-12 w-auto transition-transform duration-300 group-hover:scale-105">
         </a>
 
         <!-- Menú de escritorio -->
@@ -78,10 +78,7 @@
 
             {% if user.is_authenticated %}
                 <a href="{% url 'portal:mi_cuenta' %}" class="nav-link transition-colors hover:text-eureka {% if request.path == '/mi-cuenta/' %}activo text-eureka{% endif %}">Mi cuenta</a>
-                <form method="post" action="{% url 'logout' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="rounded-full border border-white/15 px-4 py-2 text-white/80 transition hover:border-eureka hover:text-eureka">Salir</button>
-                </form>
+                <button type="button" data-abrir-salir class="rounded-full border border-white/15 px-4 py-2 text-white/80 transition hover:border-eureka hover:text-eureka">Salir</button>
             {% else %}
                 <a href="{% url 'login' %}" class="rounded-full border border-white/15 px-4 py-2 text-white/80 transition hover:border-eureka hover:text-eureka">Ingresar</a>
                 <a href="{% url 'registro' %}" class="rounded-full bg-eureka px-5 py-2.5 font-bold text-eureka-negro shadow-glow transition hover:bg-eureka-hover">Crear cuenta</a>
@@ -107,10 +104,7 @@
 
             {% if user.is_authenticated %}
                 <a href="{% url 'portal:mi_cuenta' %}" class="rounded-xl px-4 py-3 hover:bg-white/5 hover:text-eureka">Mi cuenta</a>
-                <form method="post" action="{% url 'logout' %}" class="mt-2">
-                    {% csrf_token %}
-                    <button type="submit" class="w-full rounded-full border border-white/15 px-4 py-3 text-left hover:border-eureka hover:text-eureka">Salir</button>
-                </form>
+                <button type="button" data-abrir-salir class="mt-2 w-full rounded-full border border-white/15 px-4 py-3 text-left hover:border-eureka hover:text-eureka">Salir</button>
             {% else %}
                 <a href="{% url 'login' %}" class="mt-2 rounded-full border border-white/15 px-4 py-3 text-center hover:border-eureka hover:text-eureka">Ingresar</a>
                 <a href="{% url 'registro' %}" class="rounded-full bg-eureka px-4 py-3 text-center font-bold text-eureka-negro">Crear cuenta</a>
@@ -139,13 +133,13 @@
 <footer class="mt-24 border-t border-white/10 bg-eureka-carbon">
     <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-3">
         <div>
-            <img src="{% static 'img/eureka_logo.png' %}" alt="Eureka Academy" class="h-12 w-auto">
+            <img src="{% static 'img/eureka-logo.png' %}" alt="Eureka Academy" class="h-12 w-auto">
             <p class="mt-5 max-w-xs text-sm leading-relaxed text-white/60">
                 Escuela de música en La Plata. Producción, DJ, canto y más, con salas y grabación para practicar.
             </p>
         </div>
 
-        <div>https://www.youtube.com/playlist?list=PLRdhpgNzwiw4
+        <div>
             <h3 class="font-display text-sm font-bold uppercase tracking-widest text-eureka">Navegación</h3>
             <ul class="mt-5 space-y-3 text-sm text-white/70">
                 <li><a href="{% url 'portal:cursos' %}" class="transition hover:text-eureka">Cursos</a></li>
@@ -175,8 +169,13 @@
     </div>
 </footer>
 
+{% if user.is_authenticated %}
+    {% include 'components/confirmar_salir.html' %}
+{% endif %}
+
 <script>
     (function () {
+        // Menú móvil
         const boton = document.getElementById('menu-toggle');
         const menu = document.getElementById('menu-movil');
         const abrir = document.getElementById('icono-abrir');
@@ -190,9 +189,28 @@
             boton.setAttribute('aria-expanded', String(!estabaAbierto));
             boton.setAttribute('aria-label', estabaAbierto ? 'Abrir menú' : 'Cerrar menú');
         });
+
+        // Cartel de confirmación para cerrar sesión
+        const modal = document.getElementById('modal-salir');
+        if (!modal) return;
+
+        const abrirModal = () => {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+        const cerrarModal = () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        document.querySelectorAll('[data-abrir-salir]').forEach(b => b.addEventListener('click', abrirModal));
+        modal.querySelector('[data-cancelar-salir]').addEventListener('click', cerrarModal);
+        modal.addEventListener('click', e => { if (e.target === modal) cerrarModal(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModal(); });
     })();
 </script>
 
 {% block scripts %}{% endblock %}
+
 </body>
 </html>

@@ -130,11 +130,8 @@ class Matricula(models.Model):
 
 class Inscripcion(models.Model):
     class Estado(models.TextChoices):
-        RESERVADA = 'RES', 'Reservada (pendiente de pago)'
         CONFIRMADA = 'CON', 'Confirmada'
-        ESPERA = 'ESP', 'Lista de espera'
-        CANCELADA = 'CAN', 'Cancelada'
-        VENCIDA = 'VEN', 'Vencida (no pagó a tiempo)'
+        CANCELADA = 'CAN', 'Dada de baja'
 
     class Origen(models.TextChoices):
         WEB = 'WEB', 'Web'
@@ -142,21 +139,18 @@ class Inscripcion(models.Model):
 
     alumno = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='inscripciones')
     comision = models.ForeignKey(Comision, on_delete=models.PROTECT, related_name='inscripciones')
-    estado = models.CharField(max_length=3, choices=Estado.choices, default=Estado.RESERVADA)
+    estado = models.CharField(max_length=3, choices=Estado.choices, default=Estado.CANCELADA)
     origen = models.CharField(max_length=3, choices=Origen.choices, default=Origen.WEB)
     creada = models.DateTimeField(auto_now_add=True)
-    vence_en = models.DateTimeField(null=True, blank=True, help_text='Solo para reservas pendientes de pago')
     forzada = models.BooleanField(default=False, help_text='Se cargó superando el cupo desde el panel')
-    mp_payment_id = models.CharField(max_length=40, blank=True, help_text='ID del pago en Mercado Pago')
     notas = models.CharField(max_length=200, blank=True)
 
     class Meta:
         ordering = ['creada']
         constraints = [
-            # Un alumno no puede tener dos inscripciones activas en la misma comisión
             models.UniqueConstraint(
                 fields=['alumno', 'comision'],
-                condition=models.Q(estado__in=['RES', 'CON', 'ESP']),
+                condition=models.Q(estado='CON'),
                 name='una_inscripcion_activa_por_comision',
             ),
         ]
@@ -166,7 +160,7 @@ class Inscripcion(models.Model):
 
     @property
     def activa(self):
-        return self.estado in (self.Estado.RESERVADA, self.Estado.CONFIRMADA, self.Estado.ESPERA)
+        return self.estado == self.Estado.CONFIRMADA
 
 class SesionClase(models.Model):
     comision = models.ForeignKey(Comision, on_delete=models.CASCADE, related_name='sesiones')

@@ -93,3 +93,9 @@ EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = 'Eureka Academy <hola@eurekkka.com>'
 
 MP_ACCESS_TOKEN = config('MP_ACCESS_TOKEN', default='')
+MP_EMAIL_PRUEBA = config('MP_EMAIL_PRUEBA', default='')
+
+# Sesión: expira al cerrar el navegador y tras un tiempo de inactividad
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_AGE = 60 * 60 * 2  # 2 horas sin actividad
+SESSION_SAVE_EVERY_REQUEST = True  # renueva el plazo en cada visita

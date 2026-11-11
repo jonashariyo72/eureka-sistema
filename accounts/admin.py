@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
 from .forms import UsuarioAdminCreationForm
-from .models import Usuario
+from .models import ClaveMatricula, Usuario
 
 
 @admin.register(Usuario)
@@ -22,3 +22,10 @@ class UsuarioAdmin(UserAdmin):
     add_fieldsets = (
         (None, {'fields': ('email', 'first_name', 'last_name', 'dni', 'telefono', 'rol', 'password1', 'password2')}),
     )
+
+@admin.register(ClaveMatricula)
+class ClaveMatriculaAdmin(admin.ModelAdmin):
+    list_display = ('codigo', 'usada_por', 'creada')
+    list_filter = ('usada_por',)
+    search_fields = ('codigo', 'usada_por__email')
+    readonly_fields = ('usada_por', 'creada')

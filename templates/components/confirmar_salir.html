@@ -1,0 +1,16 @@
+{% load eureka_ui %}
+<div id="modal-salir" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/70 px-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="titulo-salir">
+    <div class="w-full max-w-sm rounded-3xl border border-white/10 bg-eureka-carbon p-8 text-center shadow-2xl">
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 border-eureka/40 text-2xl text-eureka">!</div>
+        <h2 id="titulo-salir" class="mt-5 font-display text-2xl font-extrabold">¿Cerrar sesión?</h2>
+        <p class="mt-3 text-sm text-white/60">Vas a tener que volver a ingresar para ver tu cuenta.</p>
+
+        <div class="mt-8 flex flex-col gap-3">
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="{% boton_clases 'primario' 'md' 'full' %}">Sí, cerrar sesión</button>
+            </form>
+            <button type="button" data-cancelar-salir class="{% boton_clases 'secundario' 'md' 'full' %}">Cancelar</button>
+        </div>
+    </div>
+</div>
