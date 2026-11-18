@@ -23,7 +23,7 @@ def _sdk():
 def crear_preferencia(reserva):
     """Crea un checkout ligado a una reserva privada y temporal."""
     base = settings.SITE_URL.rstrip('/')
-    ahora = timezone.now()
+    retorno = f'{base}{reverse("cursos:pago_retorno")}'
 
     datos = {
         'items': [{
@@ -32,32 +32,41 @@ def crear_preferencia(reserva):
             'unit_price': float(reserva.monto),
             'currency_id': 'ARS',
         }],
-        'payer': {
+        'external_reference': str(reserva.token),
+        'back_urls': {
+            'success': retorno,
+            'pending': retorno,
+            'failure': retorno,
+        },
+    }
+
+# Si hay un email de prueba configurado (en desarrollo), usamos ese para que MP permita tarjetas de prueba.
+# Si hay un email de prueba configurado (en desarrollo), usamos ese para que MP permita tarjetas de prueba.
+    if getattr(settings, 'MP_EMAIL_PRUEBA', ''):
+        datos['payer'] = {
+            'email': settings.MP_EMAIL_PRUEBA,
+        }
+    elif not settings.DEBUG:
+        datos['payer'] = {
             'email': reserva.alumno.email,
             'name': reserva.alumno.first_name,
             'surname': reserva.alumno.last_name,
-        },
-        'external_reference': str(reserva.token),
-        'binary_mode': True,
-        'auto_return': 'approved',
-        'expires': True,
-        'expiration_date_from': ahora.isoformat(),
-        'expiration_date_to': reserva.vence_en.isoformat(),
-        'notification_url': f'{base}{reverse("cursos:pago_webhook")}',
-        'back_urls': {
-            'success': f'{base}{reverse("cursos:pago_retorno")}',
-            'pending': f'{base}{reverse("cursos:pago_retorno")}',
-            'failure': f'{base}{reverse("cursos:pago_retorno")}',
-        },
-    }
+        }
+
+    if not settings.DEBUG:
+        datos['auto_return'] = 'approved'
+        datos['notification_url'] = f'{base}{reverse("cursos:pago_webhook")}'
 
     respuesta = _sdk().preference().create(datos)
     preferencia = respuesta.get('response', {})
 
-    if respuesta.get('status') != 201 or 'init_point' not in preferencia:
+    # Siempre usar init_point (sandbox_init_point está deprecado por MP)
+    punto_inicio = 'init_point'
+
+    if respuesta.get('status') != 201 or punto_inicio not in preferencia:
         raise RuntimeError(f'Mercado Pago rechazó la preferencia: {respuesta}')
 
-    return preferencia['init_point']
+    return preferencia[punto_inicio]
 
 
 def _solicitar_reembolso(payment_id):

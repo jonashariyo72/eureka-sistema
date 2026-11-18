@@ -1,0 +1,53 @@
+{% extends 'panel/base_panel.html' %}
+
+{% block title %}Estadísticas y cupos | Eureka Academy{% endblock %}
+{% block encabezado %}Estadísticas y cupos{% endblock %}
+
+{% block content %}
+<section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <article class="rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+        <p class="text-xs font-bold uppercase tracking-widest text-white/50">Alumnos activos</p>
+        <p class="mt-4 font-display text-5xl font-extrabold text-eureka">{{ alumnos_activos }}</p>
+    </article>
+
+    <article class="rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+        <p class="text-xs font-bold uppercase tracking-widest text-white/50">Matrículas cobradas</p>
+        <p class="mt-4 font-display text-5xl font-extrabold">{{ matriculas_cobradas }}</p>
+        <p class="mt-2 text-xs text-eureka">Total: ${{ recaudacion_matriculas }}</p>
+    </article>
+
+    <article class="rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+        <p class="text-xs font-bold uppercase tracking-widest text-white/50">Cuotas este mes</p>
+        <p class="mt-4 font-display text-5xl font-extrabold">{{ mensualidades_mes }}</p>
+        <p class="mt-2 text-xs text-eureka">Total: ${{ recaudacion_mes }}</p>
+    </article>
+
+    <article class="rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+        <p class="text-xs font-bold uppercase tracking-widest text-white/50">Comisiones activas</p>
+        <p class="mt-4 font-display text-5xl font-extrabold">{{ comisiones_ocupacion|length }}</p>
+    </article>
+</section>
+
+<section class="mt-8 rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+    <p class="text-xs font-bold uppercase tracking-[0.22em] text-eureka">Ocupación</p>
+    <h2 class="mt-2 font-display text-2xl font-bold">Estado de cupos por comisión</h2>
+
+    <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {% for c in comisiones_ocupacion %}
+        <article class="rounded-xl border border-white/10 bg-eureka-negro p-5">
+            <p class="font-bold leading-snug">{{ c.curso.nombre }}</p>
+            <p class="mt-1 text-xs text-white/50">{{ c.periodo.nombre }} · {{ c.dia_hora }}</p>
+
+            <div class="mt-5 flex items-center justify-between text-sm">
+                <span class="text-white/60">{{ c.ocupados }} de {{ c.cupo }} inscriptos</span>
+                <span class="font-bold text-eureka">
+                    {% widthratio c.ocupados c.cupo 100 %}%
+                </span>
+            </div>
+        </article>
+        {% empty %}
+        <p class="text-white/60">No hay comisiones activas para mostrar.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

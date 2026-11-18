@@ -1,7 +1,7 @@
 {% extends 'panel/base_panel.html' %}
 
 {% block title %}Inicio del panel | Eureka Academy{% endblock %}
-{% block encabezado %}Resumen del equipo{% endblock %}
+{% block encabezado %}Inicio{% endblock %}
 
 {% block content %}
 <section class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
@@ -13,7 +13,7 @@
             Buen día, {{ request.user.first_name|default:"equipo" }}.
         </h2>
         <p class="mt-3 max-w-2xl text-white/60">
-            Seguimiento de alumnos, pagos, cupos y clases de Eureka Academy.
+            Agenda diaria y estado general de alumnos en Eureka Academy.
         </p>
     </div>
 
@@ -23,30 +23,19 @@
     </a>
 </section>
 
-<section class="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    <article class="rounded-2xl border border-white/10 bg-eureka-carbon p-6">
-        <p class="text-xs font-bold uppercase tracking-widest text-white/50">Alumnos activos</p>
-        <p class="mt-4 font-display text-5xl font-extrabold text-eureka">{{ alumnos_activos }}</p>
+<section class="mt-8 grid gap-6 lg:grid-cols-3">
+    <article class="rounded-2xl border border-white/10 bg-eureka-carbon p-6 flex flex-col justify-between">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-white/50">Alumnos anotados</p>
+            <p class="mt-4 font-display text-6xl font-extrabold text-eureka">{{ alumnos_activos }}</p>
+            <p class="mt-3 text-sm text-white/60">Alumnos con inscripción confirmada activa.</p>
+        </div>
+        <a href="{% url 'panel:alumnos_cursos' %}" class="mt-6 inline-block text-sm font-bold text-eureka hover:text-eureka-hover">
+            Ver listado por curso →
+        </a>
     </article>
 
-    <article class="rounded-2xl border border-white/10 bg-eureka-carbon p-6">
-        <p class="text-xs font-bold uppercase tracking-widest text-white/50">Matrículas cobradas</p>
-        <p class="mt-4 font-display text-5xl font-extrabold">{{ matriculas_cobradas }}</p>
-    </article>
-
-    <article class="rounded-2xl border border-white/10 bg-eureka-carbon p-6">
-        <p class="text-xs font-bold uppercase tracking-widest text-white/50">Cuotas cobradas este mes</p>
-        <p class="mt-4 font-display text-5xl font-extrabold">{{ mensualidades_mes }}</p>
-    </article>
-
-    <article class="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-6">
-        <p class="text-xs font-bold uppercase tracking-widest text-amber-200/75">Pagos a revisar</p>
-        <p class="mt-4 font-display text-5xl font-extrabold text-amber-200">{{ pagos_revision|length }}</p>
-    </article>
-</section>
-
-<div class="mt-10 grid gap-8 xl:grid-cols-5">
-    <section class="rounded-2xl border border-white/10 bg-eureka-carbon p-6 xl:col-span-3">
+    <section class="rounded-2xl border border-white/10 bg-eureka-carbon p-6 lg:col-span-2">
         <div class="flex items-center justify-between gap-4">
             <div>
                 <p class="text-xs font-bold uppercase tracking-[0.22em] text-eureka">Hoy</p>
@@ -60,7 +49,7 @@
         <div class="mt-6 space-y-3">
             {% for sesion in clases_hoy %}
             <a href="{% url 'panel:asistencia_sesion' sesion.pk %}"
-               class="flex flex-col gap-2 rounded-xl border border-white/10 p-4 transition hover:border-eureka/50 hover:bg-white/5 sm:flex-row sm:items-center sm:justify-between">
+               class="flex flex-col gap-2 rounded-xl border border-white/10 bg-eureka-negro p-4 transition hover:border-eureka/50 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <p class="font-bold">{{ sesion.comision.curso.nombre }}</p>
                     <p class="mt-1 text-sm text-white/60">{{ sesion.comision.periodo.nombre }}</p>
@@ -76,91 +65,18 @@
             {% endfor %}
         </div>
     </section>
-
-    <section class="rounded-2xl border border-white/10 bg-eureka-carbon p-6 xl:col-span-2">
-        <p class="text-xs font-bold uppercase tracking-[0.22em] text-eureka">Atención</p>
-        <h3 class="mt-2 font-display text-2xl font-bold">Pagos en revisión</h3>
-
-        <div class="mt-6 space-y-3">
-            {% for pago in pagos_revision %}
-            <article class="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4">
-                <p class="font-bold">
-                    {% if pago.alumno.get_full_name %}
-                        {{ pago.alumno.get_full_name }}
-                    {% else %}
-                        {{ pago.alumno.email }}
-                    {% endif %}
-                </p>
-
-                <p class="mt-1 text-sm text-white/60">
-                    {% if pago.inscripcion %}
-                        {{ pago.inscripcion.comision.curso.nombre }}
-                    {% else %}
-                        Pago aprobado sin comisión asignada
-                    {% endif %}
-                </p>
-
-                <p class="mt-3 text-xs font-bold uppercase tracking-widest text-amber-200">
-                    {{ pago.monto_formateado }}
-                </p>
-            </article>
-            {% empty %}
-            <div class="rounded-xl border border-dashed border-white/15 p-6 text-sm text-white/60">
-                No hay pagos para revisar.
-            </div>
-            {% endfor %}
-        </div>
-    </section>
-</div>
-
-<section class="mt-8 rounded-2xl border border-white/10 bg-eureka-carbon p-6">
-    <div>
-        <p class="text-xs font-bold uppercase tracking-[0.22em] text-eureka">Cupos</p>
-        <h3 class="mt-2 font-display text-2xl font-bold">Comisiones activas</h3>
-    </div>
-
-    <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {% for item in comisiones_resumen %}
-        <article class="rounded-xl border border-white/10 bg-eureka-negro p-4">
-            <p class="min-h-12 font-bold leading-snug">{{ item.comision.curso.nombre }}</p>
-            <p class="mt-2 text-sm text-white/60">{{ item.comision.dia_hora }}</p>
-
-            <progress value="{{ item.porcentaje }}" max="100"
-                class="mt-5 h-2 w-full overflow-hidden rounded-full
-                [&::-webkit-progress-bar]:bg-white/10
-                {% if item.libres == 0 %}
-                    [&::-webkit-progress-value]:bg-red-400 [&::-moz-progress-bar]:bg-red-400
-                {% elif item.libres <= 1 %}
-                    [&::-webkit-progress-value]:bg-amber-300 [&::-moz-progress-bar]:bg-amber-300
-                {% else %}
-                    [&::-webkit-progress-value]:bg-eureka [&::-moz-progress-bar]:bg-eureka
-                {% endif %}">
-                {{ item.porcentaje }}%
-            </progress>
-
-            <div class="mt-3 flex items-center justify-between text-sm">
-                <span class="text-white/60">{{ item.ocupados }} de {{ item.comision.cupo }}</span>
-                <span class="font-bold {% if item.libres == 0 %}text-red-300{% elif item.libres <= 1 %}text-amber-200{% else %}text-eureka{% endif %}">
-                    {{ item.libres }} libres
-                </span>
-            </div>
-        </article>
-        {% empty %}
-        <p class="text-white/60">No hay comisiones activas para mostrar.</p>
-        {% endfor %}
-    </div>
 </section>
 
 <section class="mt-8 rounded-2xl border border-white/10 bg-eureka-carbon p-6">
     <p class="text-xs font-bold uppercase tracking-[0.22em] text-eureka">Agenda</p>
-    <h3 class="mt-2 font-display text-2xl font-bold">Clases de la semana</h3>
+    <h3 class="mt-2 font-display text-2xl font-bold">Cronograma de la semana</h3>
 
     <div class="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {% for sesion in clases_semana %}
         <a href="{% url 'panel:asistencia_sesion' sesion.pk %}"
-           class="rounded-xl border border-white/10 p-4 transition hover:border-eureka/50 hover:bg-white/5">
+           class="rounded-xl border border-white/10 bg-eureka-negro p-4 transition hover:border-eureka/50">
             <p class="text-xs font-bold uppercase tracking-widest text-eureka">
-                {{ sesion.fecha|date:"D d/m" }}
+                {{ sesion.fecha|date:"l d/m" }}
             </p>
             <p class="mt-3 font-bold">{{ sesion.comision.curso.nombre }}</p>
             <p class="mt-1 text-sm text-white/60">
@@ -168,7 +84,9 @@
             </p>
         </a>
         {% empty %}
-        <p class="text-white/60">Todavía no hay clases creadas esta semana.</p>
+        <div class="rounded-xl border border-dashed border-white/15 p-6 text-sm text-white/60 md:col-span-3">
+            Todavía no hay clases programadas esta semana.
+        </div>
         {% endfor %}
     </div>
 </section>

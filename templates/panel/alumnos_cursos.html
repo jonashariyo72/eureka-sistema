@@ -1,0 +1,118 @@
+{% extends 'panel/base_panel.html' %}
+
+{% block title %}Alumnos e inscripciones | Eureka Academy{% endblock %}
+{% block encabezado %}Alumnos e inscripciones{% endblock %}
+
+{% block content %}
+<section class="rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+    <p class="text-xs font-bold uppercase tracking-[0.22em] text-eureka">Alta manual</p>
+    <h2 class="mt-2 font-display text-2xl font-bold">Inscribir alumno a una comisión</h2>
+
+    <form method="post" class="mt-6 grid gap-4 md:grid-cols-4">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="inscribir">
+
+        <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-white/60">Alumno</label>
+            <select name="alumno_id" required class="mt-2 w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white focus:border-eureka focus:outline-none">
+                <option value="">Seleccionar alumno...</option>
+                {% for a in alumnos %}
+                <option value="{{ a.pk }}">{{ a.get_full_name|default:a.email }} ({{ a.email }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="md:col-span-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-white/60">Comisión</label>
+            <select name="comision_id" required class="mt-2 w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white focus:border-eureka focus:outline-none">
+                <option value="">Seleccionar curso y horario...</option>
+                {% for c in todas_comisiones %}
+                <option value="{{ c.pk }}">{{ c.curso.nombre }} · {{ c.periodo.nombre }} ({{ c.dia_hora }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="flex flex-col justify-end">
+            <label class="mb-2 flex items-center gap-2 text-xs text-white/70">
+                <input type="checkbox" name="forzada" class="rounded border-white/20 bg-eureka-negro text-eureka">
+                Forzar si está llena
+            </label>
+            <button type="submit" class="w-full rounded-xl bg-eureka px-5 py-3 text-sm font-bold text-eureka-negro transition hover:bg-eureka-hover">
+                Confirmar lugar
+            </button>
+        </div>
+    </form>
+</section>
+
+<section class="mt-8">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <h3 class="font-display text-2xl font-bold">Listado por comisión</h3>
+
+        <form method="get" class="flex items-center gap-2">
+            <select name="curso" onchange="this.form.submit()" class="rounded-xl border border-white/10 bg-eureka-carbon px-4 py-2.5 text-sm text-white focus:border-eureka focus:outline-none">
+                <option value="">Todos los cursos</option>
+                {% for curso in cursos %}
+                <option value="{{ curso.pk }}" {% if curso_seleccionado == curso.pk %}selected{% endif %}>{{ curso.nombre }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <div class="mt-6 space-y-6">
+        {% for item in datos_comisiones %}
+        <article class="rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+                <div>
+                    <h4 class="font-display text-xl font-bold">{{ item.comision.curso.nombre }}</h4>
+                    <p class="mt-1 text-sm text-white/60">{{ item.comision.periodo.nombre }} · {{ item.comision.dia_hora }}</p>
+                </div>
+                <span class="rounded-full border border-eureka/30 bg-eureka/10 px-4 py-1.5 text-xs font-bold text-eureka">
+                    {{ item.ocupados }} / {{ item.comision.cupo }} lugares
+                </span>
+            </div>
+
+            {% if item.inscriptos %}
+            <div class="mt-4 overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-xs uppercase tracking-wider text-white/40">
+                        <tr>
+                            <th class="pb-3">Alumno</th>
+                            <th class="pb-3">Email / Teléfono</th>
+                            <th class="pb-3">Origen</th>
+                            <th class="pb-3 text-right">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/10">
+                        {% for insc in item.inscriptos %}
+                        <tr>
+                            <td class="py-3 font-bold">
+                                {{ insc.alumno.get_full_name|default:"Sin nombre" }}
+                                {% if insc.forzada %}<span class="ml-2 rounded bg-amber-400/20 px-2 py-0.5 text-[10px] text-amber-200">Forzada</span>{% endif %}
+                            </td>
+                            <td class="py-3 text-white/70">{{ insc.alumno.email }}</td>
+                            <td class="py-3 text-white/50">{{ insc.get_origen_display }}</td>
+                            <td class="py-3 text-right">
+                                <form method="post" onsubmit="return confirm('¿Dar de baja a este alumno?');" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="accion" value="baja">
+                                    <input type="hidden" name="inscripcion_id" value="{{ insc.pk }}">
+                                    <button type="submit" class="text-xs font-bold text-red-400 hover:text-red-300">Dar de baja</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="mt-4 text-sm text-white/50">Todavía no hay alumnos confirmados en esta comisión.</p>
+            {% endif %}
+        </article>
+        {% empty %}
+        <div class="rounded-2xl border border-dashed border-white/15 p-8 text-center text-white/60">
+            No se encontraron comisiones activas.
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

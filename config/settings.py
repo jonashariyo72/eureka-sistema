@@ -96,6 +96,7 @@ SITE_URL = config('SITE_URL', default='http://127.0.0.1:8000')
 MP_ACCESS_TOKEN = config('MP_ACCESS_TOKEN', default='')
 MP_EMAIL_PRUEBA = config('MP_EMAIL_PRUEBA', default='')
 MP_WEBHOOK_SECRET = config('MP_WEBHOOK_SECRET', default='')
+MP_USE_SANDBOX = config('MP_USE_SANDBOX', default=False, cast=bool)
 
 RESERVA_CUPO_MINUTOS = config('RESERVA_CUPO_MINUTOS', default=15, cast=int)
 
@@ -104,3 +105,14 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_AGE = 60 * 60 * 2  # 2 horas sin actividad
 SESSION_SAVE_EVERY_REQUEST = True  # renueva el plazo en cada visita
 
+# Agregá esto debajo de ALLOWED_HOSTS:
+CSRF_TRUSTED_ORIGINS = [
+    'https://eurekkka.com',
+    'https://www.eurekkka.com',
+]
+
+# Seguridad HTTPS en producción (cuando DEBUG=False)
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True

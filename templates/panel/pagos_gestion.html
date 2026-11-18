@@ -1,0 +1,117 @@
+{% extends 'panel/base_panel.html' %}
+
+{% block title %}Pagos y cuotas | Eureka Academy{% endblock %}
+{% block encabezado %}Pagos y cuotas{% endblock %}
+
+{% block content %}
+<section class="rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+    <p class="text-xs font-bold uppercase tracking-[0.22em] text-eureka">Caja</p>
+    <h2 class="mt-2 font-display text-2xl font-bold">Registrar cuota mensual</h2>
+
+    <form method="post" class="mt-6 grid gap-4 md:grid-cols-5">
+        {% csrf_token %}
+        <div class="md:col-span-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-white/60">Alumno / Curso</label>
+            <select name="inscripcion_id" required class="mt-2 w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white focus:border-eureka focus:outline-none">
+                <option value="">Seleccionar inscripción...</option>
+                {% for insc in inscripciones_activas %}
+                <option value="{{ insc.pk }}">{{ insc.alumno.get_full_name|default:insc.alumno.email }} — {{ insc.comision.curso.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-white/60">Mes</label>
+            <input type="number" name="mes" min="1" max="12" value="{{ hoy.month }}" required class="mt-2 w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white focus:border-eureka focus:outline-none">
+        </div>
+
+        <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-white/60">Monto ($)</label>
+            <input type="number" name="monto" placeholder="85000" required class="mt-2 w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white focus:border-eureka focus:outline-none">
+        </div>
+
+        <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-white/60">Medio</label>
+            <select name="medio" required class="mt-2 w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white focus:border-eureka focus:outline-none">
+                <option value="EFE">Efectivo</option>
+                <option value="TRA">Transferencia</option>
+            </select>
+        </div>
+
+        <div class="md:col-span-4">
+            <input type="text" name="observaciones" placeholder="Observaciones opcionales (ej: Abonó del 1 al 10 con descuento)" class="w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white focus:border-eureka focus:outline-none">
+        </div>
+
+        <div>
+            <button type="submit" class="w-full rounded-xl bg-eureka px-5 py-3 text-sm font-bold text-eureka-negro transition hover:bg-eureka-hover">
+                Registrar pago
+            </button>
+        </div>
+    </form>
+</section>
+
+<section class="mt-8 rounded-2xl border {% if en_mora %}border-red-400/30 bg-red-400/5{% else %}border-white/10 bg-eureka-carbon{% endif %} p-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-[0.22em] {% if en_mora %}text-red-300{% else %}text-eureka{% endif %}">
+                {% if en_mora %}Deuda vencida (post día 20){% else %}Pendientes del mes {{ hoy.month }}/{{ hoy.year }}{% endif %}
+            </p>
+            <h3 class="mt-2 font-display text-2xl font-bold">
+                Cuotas pendientes de cobro ({{ pendientes_mes|length }})
+            </h3>
+        </div>
+    </div>
+
+    <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {% for insc in pendientes_mes %}
+        <div class="rounded-xl border border-white/10 bg-eureka-negro p-4">
+            <p class="font-bold">{{ insc.alumno.get_full_name|default:insc.alumno.email }}</p>
+            <p class="mt-1 text-sm text-white/60">{{ insc.comision.curso.nombre }}</p>
+            <span class="mt-3 inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase {% if en_mora %}bg-red-500/20 text-red-300{% else %}bg-amber-400/15 text-amber-200{% endif %}">
+                {% if en_mora %}En deuda{% else %}Pendiente{% endif %}
+            </span>
+        </div>
+        {% empty %}
+        <p class="text-sm text-white/60">Todos los alumnos activos tienen la cuota del mes al día.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="mt-8 rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+    <h3 class="font-display text-2xl font-bold">Historial reciente de movimientos</h3>
+
+    <div class="mt-6 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-white/10 text-xs uppercase tracking-wider text-white/40">
+                <tr>
+                    <th class="pb-3">Fecha</th>
+                    <th class="pb-3">Alumno</th>
+                    <th class="pb-3">Concepto</th>
+                    <th class="pb-3">Medio</th>
+                    <th class="pb-3">Monto</th>
+                    <th class="pb-3">Estado</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-white/10">
+                {% for p in ultimos_pagos %}
+                <tr>
+                    <td class="py-3 text-white/60">{{ p.fecha_pago|date:"d/m/Y" }}</td>
+                    <td class="py-3 font-bold">{{ p.alumno.get_full_name|default:p.alumno.email }}</td>
+                    <td class="py-3">
+                        {{ p.get_concepto_display }}
+                        {% if p.mes %}({{ p.mes }}/{{ p.anio }}){% endif %}
+                    </td>
+                    <td class="py-3 text-white/70">{{ p.get_medio_display }}</td>
+                    <td class="py-3 font-bold text-eureka">{{ p.monto_formateado }}</td>
+                    <td class="py-3 text-xs text-white/60">{{ p.get_estado_display }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="py-6 text-center text-white/50">No hay pagos registrados todavía.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

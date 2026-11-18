@@ -1,8 +1,38 @@
 {% extends 'base.html' %}
+
 {% block title %}Turnos · Eureka Academy{% endblock %}
+
 {% block content %}
-<section class="max-w-6xl mx-auto px-4 py-16">
-    <h1 class="font-display font-extrabold text-4xl mb-4">Reservar turno</h1>
-    <p class="text-white/70">Próximamente: sala, Aula 2 y grabación de videoset.</p>
+<section class="mx-auto max-w-5xl px-5 py-16 md:py-24">
+    <div class="relative overflow-hidden rounded-3xl border border-white/10 bg-[#15181C] p-8 text-center md:p-16">
+        <div class="pointer-events-none absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-[#EDFF00]/15 blur-3xl"></div>
+
+        <div class="relative z-10 flex flex-col items-center">
+            <span class="inline-flex items-center gap-2 rounded-full border border-[#EDFF00]/30 bg-[#EDFF00]/10 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-[#EDFF00]">
+                <span class="h-2 w-2 rounded-full bg-[#EDFF00]"></span>
+                En desarrollo
+            </span>
+
+            <h1 class="mt-6 font-display text-3xl font-extrabold uppercase leading-tight tracking-tight text-white md:text-5xl">
+                ¡PRÓXIMAMENTE! <br>
+                <span class="text-[#EDFF00]">RESERVÁ TUS TURNOS EN EUREKA PARA SETS Y GRABACIONES</span>
+            </h1>
+
+            <p class="mt-5 max-w-2xl text-base text-white/65 md:text-lg">
+                Estamos preparando la agenda online para que puedas reservar por hora nuestras cabinas de DJing, Eureka Vinyl, Aula 2 y grabaciones de Video Set.
+            </p>
+
+            <div class="mt-10 flex flex-wrap justify-center gap-4">
+                <a href="{% url 'portal:cursos' %}"
+                   class="rounded-full bg-[#EDFF00] px-7 py-4 text-sm font-bold text-[#0B0D0F] transition hover:bg-[#F5FF66]">
+                    Explorar cursos
+                </a>
+                <a href="{% url 'portal:mi_cuenta' %}"
+                   class="rounded-full border border-white/15 bg-white/5 px-7 py-4 text-sm font-bold text-white transition hover:bg-white/10">
+                    Ir a Mi cuenta
+                </a>
+            </div>
+        </div>
+    </div>
 </section>
 {% endblock %}
