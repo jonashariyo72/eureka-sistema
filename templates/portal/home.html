@@ -3,6 +3,29 @@
 
 {% block title %}Eureka Academy · Escuela de música en La Plata{% endblock %}
 
+{% block extra_head %}
+<style>
+    /* Fundido entre fotos */
+    .slide { opacity: 0; transition: opacity 0.8s ease-in-out; }
+    .slide.activo { opacity: 1; }
+
+    /* Zoom lento (Ken Burns) sobre la foto activa */
+    .slide img { transform: scale(1); transition: transform 6s linear; }
+    .slide.activo img { transform: scale(1.1); }
+
+    /* Barra de progreso en el punto activo */
+    @keyframes progreso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .barra { transform: scaleX(0); transform-origin: left center; }
+    .barra.corre { animation: progreso 5s linear forwards; }
+    .pausado .barra.corre { animation-play-state: paused; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .slide, .slide img { transition: none; }
+        .slide img { transform: none !important; }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 
 <!-- Portada -->
@@ -42,33 +65,58 @@
     </div>
 </section>
 
-<!-- Tira de fotos -->
+<!-- Carrusel de la academia -->
 <section class="mx-auto max-w-6xl px-4 py-20">
-    <div class="mb-10 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-            <p class="text-xs font-bold uppercase tracking-[0.25em] text-eureka">Así se vive Eureka</p>
-            <h2 class="mt-2 font-display text-3xl font-extrabold md:text-4xl">Clases, salas y artistas</h2>
-        </div>
-        <a href="{% url 'portal:cursos' %}" class="text-sm font-bold text-white/70 transition hover:text-eureka">Ver todos los cursos →</a>
+    <div class="mb-10">
+        <p class="text-xs font-bold uppercase tracking-[0.25em] text-eureka">dentro de Eureka</p>
+        <h2 class="mt-2 font-display text-3xl font-extrabold md:text-4xl">Nuestro espacio</h2>
     </div>
 
-    <div class="grid gap-4 md:grid-cols-3">
-        <figure class="group relative overflow-hidden rounded-2xl md:col-span-2 md:row-span-2">
-            <img src="{% static 'img/fotos/eureka-equipo.png' %}"
-                 alt="Equipo de Eureka Academy"
-                 loading="lazy"
-                 class="h-full w-full object-cover transition duration-700 group-hover:scale-105">
-            <figcaption class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-5 text-sm font-semibold">
-                El equipo de Eureka
-            </figcaption>
-        </figure>
+    <div class="relative aspect-[4/5] overflow-hidden rounded-3xl bg-eureka-carbon shadow-2xl sm:aspect-[16/10] lg:aspect-[21/9]" data-carrusel>
 
-        <figure class="group relative overflow-hidden rounded-2xl">
-            <img src="{% static 'img/fotos/eureka-dj-equipo2.jpg' %}"
-                 alt="DJ de Eureka Academy mezclando con luces verdes"
-                 loading="lazy"
-                 class="h-64 w-full object-cover transition duration-700 group-hover:scale-105 md:h-full">
-        </figure>
+        <div class="slide activo absolute inset-0" data-slide>
+            <img src="{% static 'img/galeria/aula-principal.jpeg' %}" alt="Aula principal de Eureka Academy"
+                 class="h-full w-full object-cover" loading="eager">
+        </div>
+
+        <div class="slide absolute inset-0" data-slide>
+            <img src="{% static 'img/galeria/sala-dj.jpeg' %}" alt="Sala de DJ de Eureka Academy"
+                 class="h-full w-full object-cover" loading="lazy">
+        </div>
+
+        <div class="slide absolute inset-0" data-slide>
+            <img src="{% static 'img/galeria/escritorio-produccion.jpeg' %}" alt="Escritorio de producción musical"
+                 class="h-full w-full object-cover" loading="lazy">
+        </div>
+
+        <div class="slide absolute inset-0" data-slide>
+            <img src="{% static 'img/galeria/estudio-grabacion.jpeg' %}" alt="Estudio de grabación de Eureka Academy"
+                 class="h-full w-full object-cover" loading="lazy">
+        </div>
+
+        <div class="slide absolute inset-0" data-slide>
+            <img src="{% static 'img/galeria/sala-vinilos.jpeg' %}" alt="Sala de vinilos de Eureka Academy"
+                 class="h-full w-full object-cover" loading="lazy">
+        </div>
+
+        <div class="slide absolute inset-0" data-slide>
+            <img src="{% static 'img/galeria/equipo.jpeg' %}" alt="Equipo de Eureka Academy"
+                 class="h-full w-full object-cover" loading="lazy">
+        </div>
+
+        <!-- Degradado suave en la base para que los controles se lean -->
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-eureka-negro/50 via-transparent to-transparent"></div>
+
+        <button type="button" data-prev aria-label="Foto anterior"
+                class="absolute left-4 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/30 text-2xl backdrop-blur transition hover:border-eureka hover:bg-eureka hover:text-eureka-negro md:left-6">
+            ‹
+        </button>
+        <button type="button" data-next aria-label="Foto siguiente"
+                class="absolute right-4 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/30 text-2xl backdrop-blur transition hover:border-eureka hover:bg-eureka hover:text-eureka-negro md:right-6">
+            ›
+        </button>
+
+        <div data-puntos class="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 gap-3"></div>
     </div>
 </section>
 
@@ -90,4 +138,99 @@
     </div>
 </section>
 
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const raiz = document.querySelector('[data-carrusel]');
+    if (!raiz) return;
+
+    const slides = Array.from(raiz.querySelectorAll('[data-slide]'));
+    const puntos = raiz.querySelector('[data-puntos]');
+    const DURACION = 3500;
+    const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let actual = 0;
+    let timer = null;
+    let x0 = null;
+
+    // Un punto por foto, con barra de progreso
+    slides.forEach(function (_, i) {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.setAttribute('aria-label', 'Ver foto ' + (i + 1));
+        boton.className = 'relative h-1.5 w-10 overflow-hidden rounded-full bg-white/25 transition-all duration-300 hover:bg-white/40';
+        const barra = document.createElement('span');
+        barra.className = 'barra absolute inset-0 bg-eureka';
+        boton.appendChild(barra);
+        boton.addEventListener('click', function () { ir(i); });
+        puntos.appendChild(boton);
+    });
+
+    function mostrar(i) {
+        actual = (i + slides.length) % slides.length;
+        slides.forEach(function (s, k) { s.classList.toggle('activo', k === actual); });
+        Array.from(puntos.children).forEach(function (boton, k) {
+            const barra = boton.querySelector('.barra');
+            barra.classList.remove('corre');
+            if (k === actual && !reducir) {
+                void barra.offsetWidth; // reinicia la animación de la barra
+                barra.classList.add('corre');
+            }
+        });
+    }
+
+    function detenerTimer() {
+        clearInterval(timer);
+        timer = null;
+    }
+
+    function reiniciarTimer() {
+        detenerTimer();
+        if (!reducir) {
+            timer = setInterval(function () { mostrar(actual + 1); }, DURACION);
+        }
+    }
+
+    function ir(i) {
+        mostrar(i);
+        reiniciarTimer();
+    }
+
+    raiz.querySelector('[data-prev]').addEventListener('click', function () { ir(actual - 1); });
+    raiz.querySelector('[data-next]').addEventListener('click', function () { ir(actual + 1); });
+
+    // Pausa al pasar el mouse: se frena la barra y el temporizador
+    raiz.addEventListener('mouseenter', function () {
+        raiz.classList.add('pausado');
+        detenerTimer();
+    });
+    raiz.addEventListener('mouseleave', function () {
+        raiz.classList.remove('pausado');
+        ir(actual);
+    });
+
+    // Deslizar con el dedo en el celular
+    raiz.addEventListener('touchstart', function (e) {
+        x0 = e.touches[0].clientX;
+        raiz.classList.add('pausado');
+        detenerTimer();
+    }, { passive: true });
+
+    raiz.addEventListener('touchend', function (e) {
+        if (x0 === null) return;
+        const dx = e.changedTouches[0].clientX - x0;
+        x0 = null;
+        raiz.classList.remove('pausado');
+        if (Math.abs(dx) > 40) {
+            ir(actual + (dx < 0 ? 1 : -1));
+        } else {
+            ir(actual);
+        }
+    });
+
+    mostrar(0);
+    reiniciarTimer();
+})();
+</script>
 {% endblock %}

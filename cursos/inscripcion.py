@@ -1,9 +1,12 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 
 from accounts.models import ClaveMatricula
-from .models import Comision, Inscripcion, Matricula
+from .models import Comision, Inscripcion, Matricula, ReservaCupo
+
 
 MATRICULA_POR_DEFECTO = 22500
 DIAS_SIN_CURSAR = 92
@@ -17,9 +20,29 @@ class CursoCompleto(Exception):
     pass
 
 
-def lugares_ocupados(comision):
-    """Ocupa lugar quien tiene la inscripción confirmada (pago aprobado o carga de administración)."""
-    return comision.inscripciones.filter(estado=Inscripcion.Estado.CONFIRMADA).count()
+def liberar_reservas_vencidas(comision, ahora=None):
+    ahora = ahora or timezone.now()
+    return ReservaCupo.objects.filter(
+        comision=comision,
+        estado=ReservaCupo.Estado.ACTIVA,
+        vence_en__lte=ahora,
+    ).update(estado=ReservaCupo.Estado.VENCIDA)
+
+
+def lugares_ocupados(comision, ahora=None):
+    """Cupos confirmados más reservas activas que todavía no vencieron."""
+    ahora = ahora or timezone.now()
+
+    confirmados = comision.inscripciones.filter(
+        estado=Inscripcion.Estado.CONFIRMADA,
+    ).count()
+
+    reservados = comision.reservas_cupo.filter(
+        estado=ReservaCupo.Estado.ACTIVA,
+        vence_en__gt=ahora,
+    ).count()
+
+    return confirmados + reservados
 
 
 def hay_cupo(comision):
@@ -35,18 +58,104 @@ def inscripcion_activa(alumno, comision):
 
 
 @transaction.atomic
+def reservar_cupo_para_pago(alumno, comision, monto):
+    """
+    Reserva internamente un lugar durante el checkout.
+    No crea una inscripción visible para el alumno.
+    """
+    comision = Comision.objects.select_for_update().get(pk=comision.pk)
+    ahora = timezone.now()
+
+    liberar_reservas_vencidas(comision, ahora)
+
+    existente = inscripcion_activa(alumno, comision)
+    if existente:
+        raise YaInscripto(f'{alumno} ya tiene un lugar confirmado en esta comisión.')
+
+    reserva_existente = ReservaCupo.objects.filter(
+        alumno=alumno,
+        comision=comision,
+        estado=ReservaCupo.Estado.ACTIVA,
+        vence_en__gt=ahora,
+    ).first()
+
+    if reserva_existente:
+        return reserva_existente
+
+    if not hay_cupo(comision):
+        raise CursoCompleto(f'La comisión {comision} no tiene lugares disponibles.')
+
+    return ReservaCupo.objects.create(
+        alumno=alumno,
+        comision=comision,
+        monto=monto,
+        vence_en=ahora + timedelta(minutes=settings.RESERVA_CUPO_MINUTOS),
+    )
+
+
+@transaction.atomic
+def cancelar_reserva(reserva):
+    ReservaCupo.objects.filter(
+        pk=reserva.pk,
+        estado=ReservaCupo.Estado.ACTIVA,
+    ).update(estado=ReservaCupo.Estado.CANCELADA)
+
+
+@transaction.atomic
+def confirmar_reserva_pagada(reserva_id, payment_id):
+    """
+    Convierte una reserva vigente en inscripción confirmada.
+    Devuelve la inscripción o None si ya venció/no puede utilizarse.
+    """
+    reserva = (
+        ReservaCupo.objects
+        .select_for_update()
+        .select_related('alumno', 'comision')
+        .get(pk=reserva_id)
+    )
+
+    Comision.objects.select_for_update().get(pk=reserva.comision_id)
+    ahora = timezone.now()
+
+    if (
+        reserva.estado != ReservaCupo.Estado.ACTIVA
+        or reserva.vence_en <= ahora
+    ):
+        if reserva.estado == ReservaCupo.Estado.ACTIVA:
+            reserva.estado = ReservaCupo.Estado.VENCIDA
+            reserva.save(update_fields=['estado'])
+        return None
+
+    existente = inscripcion_activa(reserva.alumno, reserva.comision)
+    if existente:
+        reserva.estado = ReservaCupo.Estado.CONFIRMADA
+        reserva.save(update_fields=['estado'])
+        return existente
+
+    inscripcion = Inscripcion.objects.create(
+        alumno=reserva.alumno,
+        comision=reserva.comision,
+        estado=Inscripcion.Estado.CONFIRMADA,
+        origen=Inscripcion.Origen.WEB,
+        notas=f'Matrícula pagada en Mercado Pago #{payment_id}',
+    )
+
+    reserva.estado = ReservaCupo.Estado.CONFIRMADA
+    reserva.save(update_fields=['estado'])
+
+    return inscripcion
+
+
+@transaction.atomic
 def confirmar_lugar(alumno, comision, origen=Inscripcion.Origen.WEB, notas='', forzar=False):
-    """
-    Única función que ocupa un lugar. Si el cupo está completo y no se fuerza desde administración,
-    levanta CursoCompleto. Si el alumno ya estaba confirmado, devuelve la misma inscripción.
-    """
     comision = Comision.objects.select_for_update().get(pk=comision.pk)
 
     existente = inscripcion_activa(alumno, comision)
     if existente:
         return existente
 
-    if not hay_cupo(comision) and not forzar:
+    sin_cupo = not hay_cupo(comision)
+    if sin_cupo and not forzar:
         raise CursoCompleto(f'La comisión {comision} no tiene lugares disponibles.')
 
     return Inscripcion.objects.create(
@@ -54,7 +163,7 @@ def confirmar_lugar(alumno, comision, origen=Inscripcion.Origen.WEB, notas='', f
         comision=comision,
         estado=Inscripcion.Estado.CONFIRMADA,
         origen=origen,
-        forzada=forzar and not hay_cupo(comision),
+        forzada=forzar and sin_cupo,
         notas=notas[:200],
     )
 
@@ -62,6 +171,7 @@ def confirmar_lugar(alumno, comision, origen=Inscripcion.Origen.WEB, notas='', f
 def cargar_inscripcion_admin(alumno, comision, forzar=False, notas=''):
     if inscripcion_activa(alumno, comision):
         raise YaInscripto(f'{alumno} ya está anotado en {comision}.')
+
     return confirmar_lugar(
         alumno,
         comision,
@@ -76,7 +186,6 @@ def tiene_matricula_exenta(alumno):
 
 
 def monto_matricula(alumno, periodo):
-    """0 si tiene clave de alumno existente o si continúa de un periodo anterior. Si no, la matrícula."""
     if tiene_matricula_exenta(alumno):
         return 0
 
@@ -87,6 +196,7 @@ def monto_matricula(alumno, periodo):
         comision__periodo__inicio_cursada__lt=periodo.inicio_cursada,
         comision__periodo__fin_cursada__gte=desde,
     ).exists()
+
     if continua:
         return 0
 

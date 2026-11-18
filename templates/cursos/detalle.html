@@ -5,27 +5,88 @@
 {% block title %}{{ curso.nombre }} · Eureka Academy{% endblock %}
 
 {% block content %}
+
+<!-- Encabezado -->
 <section class="relative isolate overflow-hidden border-b border-white/10">
     {% if curso.imagen %}
-    <img src="{% static curso.imagen %}" alt="{{ curso.nombre }}" class="absolute inset-0 -z-10 h-full w-full object-cover opacity-30">
+    <img src="{% static curso.imagen %}" alt="{{ curso.nombre }}"
+         class="absolute inset-0 -z-10 h-full w-full object-cover opacity-30">
     {% endif %}
-    <div class="absolute inset-0 -z-10 bg-gradient-to-r from-eureka-negro via-eureka-negro/80 to-eureka-negro/40"></div>
 
-    <div class="mx-auto max-w-6xl px-4 py-20">
-        <a href="{% url 'portal:cursos' %}" class="text-sm font-semibold text-white/60 hover:text-eureka">← Volver a cursos</a>
-        <p class="mt-8 text-xs font-bold uppercase tracking-[0.25em] text-eureka">{{ curso.disciplina.nombre }}</p>
-        <h1 class="mt-3 max-w-3xl font-display text-4xl font-extrabold leading-tight md:text-6xl">{{ curso.nombre }}</h1>
-        <div class="mt-6 flex flex-wrap gap-3">
-            {% if curso.nivel %}{% include 'components/badge.html' with texto=curso.nivel tono='neutro' %}{% endif %}
-            {% if curso.duracion %}{% include 'components/badge.html' with texto=curso.duracion tono='neutro' %}{% endif %}
-            {% if curso.individual %}{% include 'components/badge.html' with texto='Individual' tono='neutro' %}{% endif %}
+    <div class="absolute inset-0 -z-10 bg-gradient-to-r from-eureka-negro via-eureka-negro/85 to-eureka-negro/40"></div>
+    <div class="absolute inset-0 -z-10 bg-gradient-to-t from-eureka-negro via-transparent to-transparent"></div>
+
+    <div class="mx-auto max-w-6xl px-4 py-16 md:py-20">
+        <a href="{% url 'portal:cursos' %}"
+           class="inline-flex items-center gap-2 text-sm font-semibold text-white/60 transition hover:text-eureka">
+            <span>&larr;</span>
+            Volver a cursos
+        </a>
+
+        <p class="mt-8 text-xs font-bold uppercase tracking-[0.25em] text-eureka">
+            {{ curso.disciplina.nombre }}
+        </p>
+
+        <h1 class="mt-3 max-w-3xl font-display text-4xl font-extrabold leading-tight md:text-6xl">
+            {{ curso.nombre }}
+        </h1>
+
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+            {% if curso.nivel %}
+                {% include 'components/badge.html' with texto=curso.nivel tono='neutro' %}
+            {% endif %}
+
+            {% if curso.duracion %}
+                {% include 'components/badge.html' with texto=curso.duracion tono='neutro' %}
+            {% endif %}
+
+            {% if curso.individual %}
+                {% include 'components/badge.html' with texto='Individual' tono='neutro' %}
+            {% endif %}
+
+            {% if estado_cupo == 'completo' %}
+                {% include 'components/badge.html' with texto='Completo' tono='agotado' %}
+            {% elif estado_cupo == 'ultimo' %}
+                {% include 'components/badge.html' with texto='Último lugar' tono='alerta' %}
+            {% elif estado_cupo == 'disponible' %}
+                {% include 'components/badge.html' with texto='Inscripciones abiertas' tono='exito' %}
+            {% elif estado_cupo == 'proximamente' %}
+                {% include 'components/badge.html' with texto='Próximamente' tono='neutro' %}
+            {% endif %}
         </div>
+
+        {% if curso.edad_minima %}
+        <div class="mt-8 max-w-2xl border border-eureka/35 border-l-4 border-l-eureka bg-eureka/10 px-5 py-4 backdrop-blur-sm">
+            <div class="flex items-start gap-3">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-eureka font-bold text-eureka-negro">
+                    i
+                </span>
+
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[0.22em] text-eureka">
+                        Edad orientativa
+                    </p>
+
+                    <p class="mt-2 text-sm leading-relaxed text-white/85">
+                        {% if curso.edad_maxima %}
+                            Propuesta pensada para personas de {{ curso.edad_minima }} a {{ curso.edad_maxima }} años.
+                        {% else %}
+                            Edad mínima sugerida: {{ curso.edad_minima }} años.
+                        {% endif %}
+                        Esta información es orientativa y no bloquea la inscripción.
+                    </p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
     </div>
 </section>
 
 <div class="mx-auto grid max-w-6xl gap-12 px-4 py-16 lg:grid-cols-3">
 
-    <div class="space-y-14 lg:col-span-2">
+    <!-- Columna principal -->
+    <div class="space-y-16 lg:col-span-2">
+
         {% if curso.descripcion %}
         <section>
             <h2 class="font-display text-2xl font-bold">Sobre el curso</h2>
@@ -39,112 +100,178 @@
             <ul class="mt-6 grid gap-3 sm:grid-cols-2">
                 {% for punto in que_aprenderas %}
                 <li class="flex gap-3 rounded-xl border border-white/10 bg-eureka-carbon p-4 text-white/80">
-                    <span class="text-eureka">✓</span>{{ punto }}
+                    <span class="mt-0.5 text-eureka">✓</span>
+                    <span>{{ punto }}</span>
                 </li>
                 {% endfor %}
             </ul>
         </section>
         {% endif %}
 
+        {% if curso.plan_de_estudio %}
+        <section>
+            <h2 class="font-display text-2xl font-bold">Plan de estudio</h2>
+            <a href="{{ curso.plan_de_estudio.url }}" target="_blank" rel="noopener"
+               class="group mt-6 flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-eureka-carbon p-6 transition hover:border-eureka/40">
+                <div class="flex items-center gap-4">
+                    <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-eureka/15 font-display text-xs font-extrabold text-eureka">PDF</span>
+                    <div>
+                        <p class="font-bold">Plan de estudio · {{ curso.nombre }}</p>
+                        <p class="text-sm text-white/60">Descargá el programa completo del curso</p>
+                    </div>
+                </div>
+                <span class="font-bold text-eureka transition group-hover:translate-x-1">Descargar →</span>
+            </a>
+        </section>
+        {% endif %}
+
+        <!-- Fechas -->
         <section>
             <h2 class="font-display text-2xl font-bold">Fechas</h2>
-            <div class="mt-6 overflow-x-auto rounded-2xl border border-white/10">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-white/5 text-white/60">
-                        <tr>
-                            <th class="p-4 font-semibold">Periodo</th>
-                            <th class="p-4 font-semibold">Cursada</th>
-                            <th class="p-4 font-semibold">Inscripciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for p in periodos %}
-                        <tr class="border-t border-white/10">
-                            <td class="p-4 font-bold">{{ p.nombre }}</td>
-                            <td class="p-4 text-white/70">{{ p.inicio_cursada|date:"d/m/Y" }} → {{ p.fin_cursada|date:"d/m/Y" }}</td>
-                            <td class="p-4 text-white/70">{{ p.inscripcion_desde|date:"d/m/Y" }} → {{ p.inscripcion_hasta|date:"d/m/Y" }}</td>
-                        </tr>
-                        {% empty %}
-                        <tr><td colspan="3" class="p-4 text-white/60">Fechas a confirmar.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+            <div class="mt-6 grid gap-4 md:grid-cols-2">
+                {% for p in periodos %}
+                <article class="rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+                    <p class="font-display text-lg font-bold">{{ p.nombre }}</p>
+                    <dl class="mt-5 space-y-4 text-sm">
+                        <div>
+                            <dt class="text-xs font-bold uppercase tracking-widest text-white/50">Cursada</dt>
+                            <dd class="mt-1 text-white/80">{{ p.inicio_cursada|date:"d/m/Y" }} → {{ p.fin_cursada|date:"d/m/Y" }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-bold uppercase tracking-widest text-white/50">Inscripciones</dt>
+                            <dd class="mt-1 text-white/80">{{ p.inscripcion_desde|date:"d/m/Y" }} → {{ p.inscripcion_hasta|date:"d/m/Y" }}</dd>
+                        </div>
+                    </dl>
+                </article>
+                {% empty %}
+                <p class="text-white/60">Fechas a confirmar.</p>
+                {% endfor %}
             </div>
         </section>
 
+        <!-- Valores -->
         <section>
             <h2 class="font-display text-2xl font-bold">Valores</h2>
-            <p class="mt-3 text-white/60">
-                Matrícula de <span class="font-bold text-white">{{ matricula|pesos }}</span>, se paga una sola vez y no es reembolsable.
-                Quienes continúan de un periodo anterior no la pagan.
-            </p>
-            <div class="mt-6 overflow-x-auto rounded-2xl border border-white/10">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-white/5 text-white/60">
-                        <tr>
-                            <th class="p-4 font-semibold">Días</th>
-                            <th class="p-4 font-semibold">Medio de pago</th>
-                            <th class="p-4 font-semibold">Mensualidad</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for t in tarifas %}
-                        <tr class="border-t border-white/10">
-                            <td class="p-4">Del {{ t.dia_desde }} al {{ t.dia_hasta }}</td>
-                            <td class="p-4 text-white/70">{{ t.get_medio_display|default:"Cualquier medio" }}</td>
-                            <td class="p-4 font-bold">{{ t.monto|pesos }}</td>
-                        </tr>
-                        {% empty %}
-                        <tr><td colspan="3" class="p-4 text-white/60">Valores a confirmar.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+
+            <div class="mt-6 rounded-2xl border border-eureka/30 bg-eureka/5 p-6">
+                <p class="text-xs font-bold uppercase tracking-widest text-white/50">Matrícula</p>
+                <p class="mt-2 font-display text-3xl font-extrabold text-eureka">{{ matricula|pesos }}</p>
+                <p class="mt-2 text-sm text-white/65">Se paga una sola vez y no es reembolsable. Quienes continúan de un periodo anterior no la pagan.</p>
             </div>
+
+            <p class="mt-10 text-xs font-bold uppercase tracking-widest text-white/50">Mensualidades</p>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                {% for t in tarifas %}
+                <div class="rounded-2xl border border-white/10 bg-eureka-carbon p-5">
+                    <p class="text-sm text-white/60">Del {{ t.dia_desde }} al {{ t.dia_hasta }} · {{ t.get_medio_display|default:"Cualquier medio" }}</p>
+                    <p class="mt-2 font-display text-2xl font-extrabold">{{ t.monto|pesos }}</p>
+                </div>
+                {% empty %}
+                <p class="text-white/60">Valores a confirmar.</p>
+                {% endfor %}
+            </div>
+
+            <p class="mt-5 text-sm text-amber-200/90">
+            Después del día 20, la cuota queda informada como deuda en Mi Cuenta para que pueda regularizarse.
+        </p>
         </section>
+
     </div>
 
+    <!-- Columna Anotarte -->
     <aside class="lg:sticky lg:top-28 lg:self-start">
-        <div class="rounded-3xl border border-white/10 bg-eureka-carbon p-7">
+        <div class="rounded-3xl border border-white/10 bg-eureka-carbon p-7 shadow-2xl">
             <h2 class="font-display text-xl font-bold">Anotarte</h2>
 
+            <!-- Paso a paso -->
+            <ol class="mt-5 space-y-3 text-sm text-white/65">
+                <li class="flex gap-3"><span class="font-bold text-eureka">1</span> Elegí una comisión con lugar.</li>
+                <li class="flex gap-3"><span class="font-bold text-eureka">2</span> Pagás la matrícula con Mercado Pago.</li>
+                <li class="flex gap-3"><span class="font-bold text-eureka">3</span> Tu lugar queda confirmado.</li>
+            </ol>
+
             {% if not user.is_authenticated %}
-                <p class="mt-3 text-sm text-white/60">Para anotarte necesitás una cuenta. Es gratis y lleva un minuto.</p>
-                <a href="{% url 'login' %}?next={{ request.path|urlencode }}"
-                   class="mt-6 block rounded-full bg-eureka py-4 text-center font-bold text-eureka-negro shadow-glow">
-                    Ingresar para anotarme
-                </a>
-                <p class="mt-4 text-center text-sm text-white/60">
-                    ¿No tenés cuenta?
-                    <a href="{% url 'registro' %}?next={{ request.path|urlencode }}" class="font-bold text-eureka">Creala acá</a>
-                </p>
+
+                <div class="mt-7 border-t border-white/10 pt-7">
+                    <p class="text-sm text-white/60">Para anotarte necesitás una cuenta. Es gratis y lleva un minuto.</p>
+                    <a href="{% url 'login' %}?next={{ request.path|urlencode }}"
+                       class="mt-6 block rounded-full bg-eureka py-4 text-center font-bold text-eureka-negro shadow-glow transition hover:bg-eureka-hover">
+                        Ingresar para anotarme
+                    </a>
+                    <p class="mt-4 text-center text-sm text-white/60">
+                        ¿No tenés cuenta?
+                        <a href="{% url 'registro' %}?next={{ request.path|urlencode }}" class="font-bold text-eureka">Creala acá</a>
+                    </p>
+                </div>
+
+            {% elif estado_cupo == 'completo' %}
+
+                <div class="mt-7 border-t border-white/10 pt-7">
+                    <p class="font-display text-lg font-bold text-white/80">Curso completo</p>
+                    <p class="mt-2 text-sm text-white/60">No quedan lugares en este curso para el periodo abierto. Si se libera un lugar, vas a poder anotarte desde esta misma página.</p>
+                    <button type="button" disabled class="mt-6 w-full cursor-not-allowed rounded-full border border-white/15 py-4 font-bold text-white/40">
+                        Sin lugares disponibles
+                    </button>
+                </div>
 
             {% elif opciones %}
-                <form method="post" action="{% url 'cursos:anotarse' curso.pk %}" class="mt-6 space-y-3">
-                    {% csrf_token %}
-                    {% for op in opciones %}
-                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 p-4 has-[:checked]:border-eureka">
-                        <input type="radio" name="comision" value="{{ op.comision.pk }}" required class="mt-1 accent-eureka">
-                        <span class="text-sm">
-                            <span class="block font-bold">{{ op.comision.periodo.nombre }}</span>
-                            <span class="block text-white/60">{{ op.comision.dia_hora }}</span>
-                            <span class="mt-1 block {% if op.libres %}text-eureka{% else %}text-white/50{% endif %}">
-                                {% if op.libres %}Quedan {{ op.libres }} lugares{% else %}Sin lugar · lista de espera{% endif %}
-                            </span>
-                        </span>
-                    </label>
-                    {% endfor %}
 
-                    <button type="submit" class="w-full rounded-full bg-eureka py-4 font-bold text-eureka-negro shadow-glow transition hover:bg-eureka-hover">
-                        Anotarme
+                <form method="post" action="{% url 'cursos:anotarse' curso.pk %}" class="mt-7 border-t border-white/10 pt-7" id="form-anotarse">
+                    {% csrf_token %}
+
+                    <p class="text-xs font-bold uppercase tracking-widest text-white/50">Elegí tu comisión</p>
+
+                    <div class="mt-4 space-y-3">
+                        {% for op in opciones %}
+                        <label class="block {% if op.libres %}cursor-pointer{% else %}cursor-not-allowed opacity-50{% endif %}">
+                            <input type="radio" name="comision" value="{{ op.comision.pk }}" required
+                                   class="peer sr-only" {% if not op.libres %}disabled{% endif %}>
+                            <span class="flex items-center justify-between gap-4 rounded-2xl border border-white/10 p-4 transition
+                                         peer-checked:border-eureka peer-checked:bg-eureka/5 peer-disabled:border-white/5
+                                         {% if op.libres %}hover:border-white/25{% endif %}">
+                                <span class="text-sm">
+                                    <span class="block font-bold">{{ op.comision.periodo.nombre }}</span>
+                                    <span class="mt-1 block text-white/60">{{ op.comision.dia_hora }}</span>
+                                </span>
+                                {% if op.libres %}
+                                    <span class="shrink-0 rounded-full bg-eureka/10 px-3 py-1 text-xs font-bold text-eureka">
+                                        {{ op.libres }} {% if op.libres == 1 %}lugar{% else %}lugares{% endif %}
+                                    </span>
+                                {% else %}
+                                    <span class="shrink-0 rounded-full bg-white/5 px-3 py-1 text-xs font-bold text-white/50">Completo</span>
+                                {% endif %}
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </div>
+
+                    <button type="submit" id="boton-anotarme" disabled
+                            class="mt-6 w-full rounded-full bg-eureka py-4 font-bold text-eureka-negro shadow-glow transition disabled:cursor-not-allowed disabled:opacity-40 hover:bg-eureka-hover">
+                        Anotarme y pagar matrícula
                     </button>
+
+                    <p class="mt-4 text-center text-xs text-white/50">Solo se cobra la matrícula. Las mensualidades se pagan aparte.</p>
                 </form>
-                <p class="mt-4 text-xs text-white/50">Si elegís una comisión con lugar, pagás la matrícula con Mercado Pago. Si no hay lugar, quedás en lista de espera sin cargo.</p>
+
+                <script>
+                    (function () {
+                        const boton = document.getElementById('boton-anotarme');
+                        document.querySelectorAll('#form-anotarse input[name=comision]').forEach(function (radio) {
+                            radio.addEventListener('change', function () { boton.disabled = false; });
+                        });
+                    })();
+                </script>
 
             {% else %}
-                <p class="mt-3 text-sm text-white/60">Las inscripciones todavía no están abiertas para este curso.</p>
+
+                <div class="mt-7 border-t border-white/10 pt-7">
+                    <p class="text-sm text-white/60">Las inscripciones todavía no están abiertas para este curso.</p>
+                </div>
+
             {% endif %}
         </div>
     </aside>
 
 </div>
+
 {% endblock %}

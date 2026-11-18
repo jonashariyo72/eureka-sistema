@@ -71,7 +71,7 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = 'static/'
-MEDIA_URL = 'media/'
+MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
@@ -81,7 +81,6 @@ LOGIN_URL = 'login'
 
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
-SITE_URL = config('SITE_URL', default='http://127.0.0.1:8000')
 
 # En desarrollo, los mails se imprimen en la terminal.
 EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
@@ -92,10 +91,16 @@ EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = 'Eureka Academy <hola@eurekkka.com>'
 
+SITE_URL = config('SITE_URL', default='http://127.0.0.1:8000')
+
 MP_ACCESS_TOKEN = config('MP_ACCESS_TOKEN', default='')
 MP_EMAIL_PRUEBA = config('MP_EMAIL_PRUEBA', default='')
+MP_WEBHOOK_SECRET = config('MP_WEBHOOK_SECRET', default='')
+
+RESERVA_CUPO_MINUTOS = config('RESERVA_CUPO_MINUTOS', default=15, cast=int)
 
 # Sesión: expira al cerrar el navegador y tras un tiempo de inactividad
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_AGE = 60 * 60 * 2  # 2 horas sin actividad
 SESSION_SAVE_EVERY_REQUEST = True  # renueva el plazo en cada visita
+

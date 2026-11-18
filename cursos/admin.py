@@ -2,7 +2,7 @@ from django import forms
 from django.contrib import admin, messages
 
 from .inscripcion import YaInscripto, cargar_inscripcion_admin, lugares_ocupados
-from .models import Comision, Curso, Disciplina, Inscripcion, Matricula, Periodo, Tarifa
+from .models import Comision, Curso, Disciplina, Inscripcion, Matricula, Periodo, Tarifa, Pago
 
 
 class ComisionInline(admin.TabularInline):
@@ -106,3 +106,26 @@ class InscripcionAdmin(admin.ModelAdmin):
             estado=Inscripcion.Estado.CANCELADA,
         )
         self.message_user(request, f'{actualizadas} inscripción(es) dada(s) de baja.', level=messages.SUCCESS)
+
+@admin.register(Pago)
+class PagoAdmin(admin.ModelAdmin):
+    list_display = (
+        'alumno',
+        'concepto',
+        'inscripcion',
+        'anio',
+        'mes',
+        'monto',
+        'medio',
+        'fecha_pago',
+    )
+    list_filter = ('concepto', 'medio', 'anio', 'mes')
+    search_fields = (
+        'alumno__first_name',
+        'alumno__last_name',
+        'alumno__email',
+        'alumno__dni',
+        'referencia_mp',
+    )
+    list_select_related = ('alumno', 'inscripcion__comision__curso', 'registrado_por')
+    readonly_fields = ('creado',)

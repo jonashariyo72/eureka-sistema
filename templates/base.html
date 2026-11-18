@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Eureka Academy{% endblock %}</title>
     <meta name="description" content="Escuela de música en La Plata. Anotate a tus cursos y reservá turnos online.">
-    <link rel="icon" type="image/png" href="{% static 'img/eureka-logo.png' %}">
+    <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -130,44 +130,7 @@
     {% block content %}{% endblock %}
 </main>
 
-<footer class="mt-24 border-t border-white/10 bg-eureka-carbon">
-    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-3">
-        <div>
-            <img src="{% static 'img/eureka-logo.png' %}" alt="Eureka Academy" class="h-12 w-auto">
-            <p class="mt-5 max-w-xs text-sm leading-relaxed text-white/60">
-                Escuela de música en La Plata. Producción, DJ, canto y más, con salas y grabación para practicar.
-            </p>
-        </div>
-
-        <div>
-            <h3 class="font-display text-sm font-bold uppercase tracking-widest text-eureka">Navegación</h3>
-            <ul class="mt-5 space-y-3 text-sm text-white/70">
-                <li><a href="{% url 'portal:cursos' %}" class="transition hover:text-eureka">Cursos</a></li>
-                <li><a href="{% url 'portal:turnos' %}" class="transition hover:text-eureka">Reservar turno</a></li>
-                {% if user.is_authenticated %}
-                    <li><a href="{% url 'portal:mi_cuenta' %}" class="transition hover:text-eureka">Mi cuenta</a></li>
-                {% else %}
-                    <li><a href="{% url 'registro' %}" class="transition hover:text-eureka">Crear cuenta</a></li>
-                {% endif %}
-            </ul>
-        </div>
-
-        <div>
-            <h3 class="font-display text-sm font-bold uppercase tracking-widest text-eureka">Contacto</h3>
-            <ul class="mt-5 space-y-3 text-sm text-white/70">
-                <li>3 e/ 58 y 59 #1266, La Plata</li>
-                <li><a href="https://www.instagram.com/eurekaacademy.lp" target="_blank" rel="noopener" class="transition hover:text-eureka">Instagram</a></li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="border-t border-white/10">
-        <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-white/50 md:flex-row">
-            <p>© {% now "Y" %} Eureka Academy. Todos los derechos reservados.</p>
-            <p>Desarrollado por <span class="font-bold text-white/80">MJ TechSport</span></p>
-        </div>
-    </div>
-</footer>
+{% include 'components/footer.html' %}
 
 {% if user.is_authenticated %}
     {% include 'components/confirmar_salir.html' %}

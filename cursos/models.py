@@ -2,6 +2,7 @@ from django.db import models
 from django.conf import settings
 from django.utils import timezone
 from datetime import timedelta
+import uuid
 
 
 def pesos(monto):
@@ -52,6 +53,21 @@ class Curso(models.Model):
     activo = models.BooleanField(default=True)
     descripcion = models.TextField(blank=True, help_text='Qué es el curso, para quién es.')
     que_aprenderas = models.TextField(blank=True, help_text='Un punto por línea.')
+    plan_de_estudio = models.FileField(
+        upload_to='planes/', blank=True, null=True,
+        help_text='PDF con el plan de estudio del curso.',
+    )
+
+    edad_minima = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        help_text='Aviso informativo. No bloquea la inscripción.',
+    )
+    edad_maxima = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        help_text='Solo para propuestas con rango etario, como Canto Kids.',
+    )
     
     class Meta:
         ordering = ['disciplina__nombre', 'nombre']
@@ -127,6 +143,118 @@ class Matricula(models.Model):
     def monto_formateado(self):
         return pesos(self.monto)
 
+class Pago(models.Model):
+    class Concepto(models.TextChoices):
+        MATRICULA = 'MAT', 'Matrícula'
+        MENSUALIDAD = 'MEN', 'Mensualidad'
+
+    class Medio(models.TextChoices):
+        MERCADO_PAGO = 'MP', 'Mercado Pago'
+        EFECTIVO = 'EFE', 'Efectivo'
+        TRANSFERENCIA = 'TRA', 'Transferencia'
+
+    class Estado(models.TextChoices):
+        APLICADO = 'APL', 'Aplicado'
+        REVISION = 'REV', 'Pago aprobado - revisar cupo'
+        REEMBOLSO_PENDIENTE = 'RPE', 'Reembolso pendiente'
+        REEMBOLSADO = 'REM', 'Reembolsado'
+
+    alumno = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='pagos',
+    )
+    inscripcion = models.ForeignKey(
+        'Inscripcion',
+        on_delete=models.PROTECT,
+        related_name='pagos',
+        null=True,
+        blank=True,
+    )
+    reserva = models.ForeignKey(
+        'ReservaCupo',
+        on_delete=models.PROTECT,
+        related_name='pagos',
+        null=True,
+        blank=True,
+    )
+    concepto = models.CharField(max_length=3, choices=Concepto.choices)
+    estado = models.CharField(
+        max_length=3,
+        choices=Estado.choices,
+        default=Estado.APLICADO,
+    )
+    anio = models.PositiveSmallIntegerField()
+    mes = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        help_text='Solo para mensualidades: 1 a 12.',
+    )
+    monto = models.PositiveIntegerField()
+    medio = models.CharField(max_length=3, choices=Medio.choices)
+    fecha_pago = models.DateField(default=timezone.localdate)
+    referencia_mp = models.CharField(
+        max_length=80,
+        unique=True,
+        null=True,
+        blank=True,
+        help_text='ID del pago de Mercado Pago, cuando corresponda.',
+    )
+    registrado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='pagos_registrados',
+        null=True,
+        blank=True,
+    )
+    observaciones = models.CharField(max_length=250, blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-fecha_pago', '-creado']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['alumno', 'anio'],
+                condition=models.Q(concepto='MAT', estado='APL'),
+                name='una_matricula_por_alumno_y_anio',
+            ),
+            models.UniqueConstraint(
+                fields=['inscripcion', 'anio', 'mes'],
+                condition=models.Q(concepto='MEN'),
+                name='una_mensualidad_por_inscripcion_mes',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.get_concepto_display()} · {self.alumno} · {pesos(self.monto)}'
+
+    def clean(self):
+        errores = {}
+
+        if self.concepto == self.Concepto.MENSUALIDAD:
+            if not self.inscripcion_id:
+                errores['inscripcion'] = 'Una mensualidad debe pertenecer a una inscripción.'
+            if not self.mes or not 1 <= self.mes <= 12:
+                errores['mes'] = 'Indicá un mes entre 1 y 12.'
+
+        if self.concepto == self.Concepto.MATRICULA and self.mes:
+            errores['mes'] = 'La matrícula no lleva mes.'
+
+        if (
+            self.inscripcion_id
+            and self.alumno_id
+            and self.inscripcion.alumno_id != self.alumno_id
+        ):
+            errores['alumno'] = 'El alumno debe coincidir con la inscripción elegida.'
+
+        if errores:
+            from django.core.exceptions import ValidationError
+            raise ValidationError(errores)
+
+    @property
+    def monto_formateado(self):
+        return pesos(self.monto)
+
 
 class Inscripcion(models.Model):
     class Estado(models.TextChoices):
@@ -161,6 +289,42 @@ class Inscripcion(models.Model):
     @property
     def activa(self):
         return self.estado == self.Estado.CONFIRMADA
+
+class ReservaCupo(models.Model):
+    class Estado(models.TextChoices):
+        ACTIVA = 'ACT', 'Activa'
+        CONFIRMADA = 'CON', 'Confirmada'
+        VENCIDA = 'VEN', 'Vencida'
+        CANCELADA = 'CAN', 'Cancelada'
+
+    alumno = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='reservas_cupo',
+    )
+    comision = models.ForeignKey(
+        Comision,
+        on_delete=models.PROTECT,
+        related_name='reservas_cupo',
+    )
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    monto = models.PositiveIntegerField()
+    estado = models.CharField(
+        max_length=3,
+        choices=Estado.choices,
+        default=Estado.ACTIVA,
+    )
+    creada = models.DateTimeField(auto_now_add=True)
+    vence_en = models.DateTimeField()
+
+    class Meta:
+        ordering = ['-creada']
+        indexes = [
+            models.Index(fields=['comision', 'estado', 'vence_en']),
+        ]
+
+    def __str__(self):
+        return f'{self.alumno} · {self.comision} · {self.get_estado_display()}'
 
 class SesionClase(models.Model):
     comision = models.ForeignKey(Comision, on_delete=models.CASCADE, related_name='sesiones')

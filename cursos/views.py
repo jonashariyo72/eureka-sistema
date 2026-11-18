@@ -10,9 +10,19 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from .asistencia import registrar_asistencia
-from .inscripcion import CursoCompleto, confirmar_lugar, hay_cupo, inscripcion_activa, lugares_ocupados, monto_matricula
+from .inscripcion import (
+    CursoCompleto,
+    YaInscripto,
+    cancelar_reserva,
+    confirmar_lugar,
+    hay_cupo,
+    inscripcion_activa,
+    lugares_ocupados,
+    monto_matricula,
+    reservar_cupo_para_pago,
+)
 from .mercadopago import confirmar_pago, crear_preferencia
-from .models import Comision, Curso, Inscripcion, Matricula
+from .models import Comision, Curso, Inscripcion, Matricula, Pago
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +37,17 @@ def detalle(request, curso_id):
 
     periodos = sorted({c.periodo for c in comisiones}, key=lambda p: p.inicio_cursada)
     matricula = Matricula.objects.order_by('-anio').first()
+
+    # Estado general del curso para el encabezado y el panel Anotarte
+    total_libres = sum(op['libres'] for op in opciones)
+    if not abiertas:
+        estado_cupo = 'proximamente' if comisiones else 'proximamente'
+    elif total_libres == 0:
+        estado_cupo = 'completo'
+    elif total_libres <= 3:
+        estado_cupo = 'ultimo'
+    else:
+        estado_cupo = 'disponible'
 
     return render(request, 'cursos/detalle.html', {
         'curso': curso,
@@ -61,46 +82,64 @@ def anotarse(request, curso_id):
         return redirect('cursos:detalle', curso_id=curso.pk)
 
     monto = monto_matricula(request.user, periodo)
+
     if monto == 0:
         try:
             confirmar_lugar(request.user, comision, notas='Sin matrícula: continúa o exento')
         except CursoCompleto:
-            messages.warning(request, f'El curso se completó mientras confirmabas. No hay lugares disponibles.')
+            messages.warning(request, 'El curso se completó mientras confirmabas.')
             return redirect('cursos:detalle', curso_id=curso.pk)
-        messages.success(request, f'Tu lugar en {curso.nombre} está confirmado. No pagás matrícula.')
+
+        messages.success(request, f'Tu lugar en {curso.nombre} está confirmado.')
         return redirect('portal:mi_cuenta')
 
     try:
-        url_pago = crear_preferencia(request.user, comision, monto)
+        reserva = reservar_cupo_para_pago(request.user, comision, monto)
+        url_pago = crear_preferencia(reserva)
+    except YaInscripto:
+        messages.info(request, 'Ya tenés tu lugar confirmado en esta comisión.')
+        return redirect('portal:mi_cuenta')
+    except CursoCompleto:
+        messages.warning(request, 'El curso se completó mientras iniciabas el pago.')
+        return redirect('cursos:detalle', curso_id=curso.pk)
     except Exception:
         logger.exception('Error al crear la preferencia de Mercado Pago')
-        messages.error(request, 'No pudimos conectar con Mercado Pago. No se hizo ningún cobro: volvé a intentarlo.')
+        if 'reserva' in locals():
+            cancelar_reserva(reserva)
+        messages.error(request, 'No pudimos iniciar el pago. No se realizó ningún cobro.')
         return redirect('cursos:detalle', curso_id=curso.pk)
 
     return redirect(url_pago)
 
 
 def pago_retorno(request):
-    """A donde vuelve el alumno después de pagar o cancelar. Mercado Pago confirma el estado del pago."""
     payment_id = request.GET.get('payment_id') or request.GET.get('collection_id')
     estado_pago = request.GET.get('status') or request.GET.get('collection_status')
-    inscripcion = None
+    pago = None
 
-    if payment_id:
+    if payment_id and estado_pago == 'approved':
         try:
-            inscripcion = confirmar_pago(payment_id)
+            pago = confirmar_pago(payment_id)
         except Exception:
             logger.exception('Error al confirmar el pago %s', payment_id)
 
-    if inscripcion and inscripcion.estado == Inscripcion.Estado.CONFIRMADA:
-        return render(request, 'cursos/pago_exitoso.html', {'inscripcion': inscripcion})
+    if pago and pago.estado == Pago.Estado.APLICADO and pago.inscripcion:
+        return render(request, 'cursos/pago_exitoso.html', {
+            'inscripcion': pago.inscripcion,
+        })
 
-    if estado_pago == 'pending':
-        messages.info(request, 'Tu pago está pendiente. Te avisaremos cuando Mercado Pago lo confirme.')
+    if pago and pago.estado in (
+        Pago.Estado.REEMBOLSO_PENDIENTE,
+        Pago.Estado.REEMBOLSADO,
+    ):
+        messages.error(
+            request,
+            'El lugar venció antes de terminar el pago. El sistema inició el reintegro automático.',
+        )
     elif estado_pago == 'failure':
-        messages.error(request, 'El pago no fue aprobado. Podés volver a intentarlo desde el curso.')
+        messages.error(request, 'El pago no fue aprobado. Podés intentarlo nuevamente.')
     else:
-        messages.info(request, 'No registramos un pago aprobado para esta inscripción.')
+        messages.info(request, 'El pago no se completó. Podés volver a intentarlo.')
 
     return redirect('portal:mi_cuenta')
 
