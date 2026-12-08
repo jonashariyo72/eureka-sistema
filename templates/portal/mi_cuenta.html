@@ -72,6 +72,87 @@
     </section>
     {% endif %}
 
+    {% if opciones_cuota %}
+<div class="mt-8 rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+    <p class="text-xs font-bold uppercase tracking-[0.2em] text-eureka">Cuotas mensuales</p>
+    <h2 class="mt-1 font-display text-xl font-bold">Pagar Cuota</h2>
+    <p class="mt-1 text-xs text-white/60">
+        Hoy es día {{ dia_actual }} del mes. El pago online está habilitado del 1 al 20; después del 20 debés regularizarlo de forma presencial en administración.
+    </p>
+
+    <form method="post" action="{% url 'cursos:pagar_cuota' %}" class="mt-5 grid gap-4 sm:grid-cols-3">
+        {% csrf_token %}
+        <input type="hidden" name="anio" value="{{ anio_actual }}">
+
+        <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-white/60">Curso / Comisión</label>
+            <select name="inscripcion_id" required
+                    class="mt-2 w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white focus:border-eureka focus:outline-none">
+                {% for op in opciones_cuota %}
+                <option value="{{ op.inscripcion.pk }}">
+                    {{ op.inscripcion.comision.curso.nombre }} ({% if op.monto %}${{ op.monto }}{% else %}Presencial desde día 21{% endif %})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-white/60">Mes a pagar ({{ anio_actual }})</label>
+            <select name="mes" required
+                    class="mt-2 w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white focus:border-eureka focus:outline-none">
+                {% for num, nombre_mes in meses_anio %}
+                <option value="{{ num }}" {% if num == mes_actual %}selected{% endif %}>{{ nombre_mes }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="flex items-end">
+            <button type="submit" class="w-full {% boton_clases 'primario' 'md' %}">
+                Pagar con Mercado Pago
+            </button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<details class="mt-6 rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+    <summary class="cursor-pointer list-none font-display text-lg font-bold text-white select-none">
+        Historial de pagos ({{ historial_pagos|length }})
+    </summary>
+    <div class="mt-4 overflow-x-auto">
+        {% if historial_pagos %}
+        <table class="w-full text-left text-sm">
+            <thead class="text-xs uppercase tracking-wider text-white/40">
+                <tr>
+                    <th class="pb-2">Fecha</th>
+                    <th class="pb-2">Concepto</th>
+                    <th class="pb-2">Curso</th>
+                    <th class="pb-2">Monto</th>
+                    <th class="pb-2">Estado</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-white/10">
+                {% for p in historial_pagos %}
+                <tr>
+                    <td class="py-2.5 text-white/70">{{ p.fecha_pago|date:"d/m/Y" }}</td>
+                    <td class="py-2.5">
+                        {{ p.get_concepto_display }}{% if p.mes %} ({{ p.mes|stringformat:"02d" }}/{{ p.anio }}){% endif %}
+                    </td>
+                    <td class="py-2.5 text-white/70">
+                        {% if p.inscripcion %}{{ p.inscripcion.comision.curso.nombre }}{% else %}—{% endif %}
+                    </td>
+                    <td class="py-2.5 font-bold text-eureka">${{ p.monto }}</td>
+                    <td class="py-2.5 text-white/60">{{ p.get_estado_display }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="text-sm text-white/60">Todavía no tenés pagos registrados.</p>
+        {% endif %}
+    </div>
+</details>
+
     <!-- Pagos pendientes -->
     {% if pendientes %}
     <section>
@@ -115,20 +196,21 @@
         {% else %}
         <p class="mt-4 text-white/60">Todavía no tenés pagos registrados.</p>
         {% endif %}
-        {% if not es_exento %}
-            <div class="mt-8 rounded-2xl border border-white/10 bg-eureka-carbon p-6">
-                <p class="font-display text-lg font-bold">¿Sos alumno de Eureka desde antes?</p>
-                <p class="mt-2 text-sm text-white/60">Ingresá tu clave para no pagar la matrícula. Es de uso único.</p>
-                <form method="post" action="{% url 'canjear_clave' %}" class="mt-5 flex flex-col gap-3 sm:flex-row">
-                    {% csrf_token %}
-                    <input type="text" name="codigo" required maxlength="12" autocomplete="off" placeholder="Tu clave"
-                        class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 uppercase outline-none focus:border-eureka">
-                    <button type="submit" class="{% boton_clases 'primario' 'md' %}">Usar clave</button>
-                </form>
-            </div>
-            {% else %}
-            <p class="mt-8 text-sm text-eureka">Tenés la matrícula exenta por ser alumno de Eureka.</p>
+        <div class="mt-8 rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+            {% if es_exento %}
+            <p class="mb-3 inline-block rounded-full border border-eureka/30 bg-eureka/10 px-3 py-1 text-xs font-bold text-eureka">
+                ✓ Tenés la matrícula exenta por ser alumno de Eureka
+            </p>
             {% endif %}
+            <p class="font-display text-lg font-bold">¿Sos alumno de Eureka desde antes?</p>
+            <p class="mt-2 text-sm text-white/60">Ingresá tu clave única para inscribirte directamente a tu comisión sin pagar matrícula.</p>
+            <form method="post" action="{% url 'canjear_clave' %}" class="mt-5 flex flex-col gap-3 sm:flex-row">
+                {% csrf_token %}
+                <input type="text" name="codigo" required maxlength="20" autocomplete="off" placeholder="Ej: ERK-A1B2C3"
+                       class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 uppercase outline-none focus:border-eureka">
+                <button type="submit" class="{% boton_clases 'primario' 'md' %}">Usar clave</button>
+            </form>
+        </div>
 
         <div class="mt-8 rounded-2xl border border-dashed border-white/15 p-6">
             <p class="font-display text-lg font-bold">Cuotas mensuales</p>

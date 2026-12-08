@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Página no encontrada · Eureka Academy{% endblock %}
+
+{% block content %}
+<section class="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-6 py-20 text-center">
+  <span class="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 text-xs font-semibold tracking-wider text-white/75 uppercase">
+    Error 404
+  </span>
+
+  <h1 class="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+    No encontramos esa página
+  </h1>
+
+  <p class="mt-4 max-w-lg text-base text-white/70">
+    El enlace puede estar desactualizado o el curso ya no se encuentra disponible. Podés volver a la portada o explorar los cursos abiertos.
+  </p>
+
+  <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+    <a href="{% url 'portal:home' %}"
+       class="rounded-full bg-eureka px-6 py-3 text-sm font-bold text-eureka-negro transition hover:bg-eureka-hover">
+      Ir al inicio
+    </a>
+    <a href="{% url 'portal:cursos' %}"
+       class="rounded-full border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+      Ver cursos
+    </a>
+  </div>
+</section>
+{% endblock %}

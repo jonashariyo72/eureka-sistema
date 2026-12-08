@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Acceso no permitido · Eureka Academy{% endblock %}
+
+{% block content %}
+<section class="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-6 py-20 text-center">
+  <span class="mb-4 inline-flex items-center gap-2 rounded-full border border-eureka/30 bg-eureka/10 px-3.5 py-1 text-xs font-semibold tracking-wider text-eureka uppercase">
+    Error 403 · Acceso restringido
+  </span>
+
+  <h1 class="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+    No tenés permiso para ver esta sección
+  </h1>
+
+  <p class="mt-4 max-w-lg text-base text-white/70">
+    Esta sección es exclusiva para administradores o tu sesión actual cambió de usuario. Si estabas navegando como alumno, cerrá sesión e ingresá con tu cuenta del equipo.
+  </p>
+
+  <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+    <a href="{% url 'portal:home' %}"
+       class="rounded-full bg-eureka px-6 py-3 text-sm font-bold text-eureka-negro transition hover:bg-eureka-hover">
+      Volver al inicio
+    </a>
+    {% if user.is_authenticated %}
+      <a href="{% url 'portal:mi_cuenta' %}"
+         class="rounded-full border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+        Ir a Mi cuenta
+      </a>
+    {% else %}
+      <a href="{% url 'login' %}"
+         class="rounded-full border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+        Iniciar sesión
+      </a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

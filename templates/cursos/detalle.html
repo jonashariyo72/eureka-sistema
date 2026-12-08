@@ -8,8 +8,8 @@
 
 <!-- Encabezado -->
 <section class="relative isolate overflow-hidden border-b border-white/10">
-    {% if curso.imagen %}
-    <img src="{% static curso.imagen %}" alt="{{ curso.nombre }}"
+    {% if curso.imagen_url %}
+    <img src="{{ curso.imagen_url }}" alt="{{ curso.nombre }}"
          class="absolute inset-0 -z-10 h-full w-full object-cover opacity-30">
     {% endif %}
 
@@ -172,8 +172,8 @@
             </div>
 
             <p class="mt-5 text-sm text-amber-200/90">
-            Después del día 20, la cuota queda informada como deuda en Mi Cuenta para que pueda regularizarse.
-        </p>
+                Después del día 20, la cuota queda informada como deuda en Mi Cuenta para que pueda regularizarse.
+            </p>
         </section>
 
     </div>
@@ -219,46 +219,124 @@
                 <form method="post" action="{% url 'cursos:anotarse' curso.pk %}" class="mt-7 border-t border-white/10 pt-7" id="form-anotarse">
                     {% csrf_token %}
 
+                    {% if mostrar_selector_periodo %}
+                    <div class="mb-6">
+                        <label for="selector-periodo" class="block text-xs font-bold uppercase tracking-widest text-white/50">
+                            {% if es_trimestral %}Elegí el trimestre{% else %}Elegí el período{% endif %}
+                        </label>
+                        <div class="relative mt-2.5">
+                            <select id="selector-periodo"
+                                    class="w-full appearance-none rounded-2xl border border-white/15 bg-eureka-negro px-4 py-3 pr-10 text-sm font-semibold text-white transition focus:border-eureka focus:outline-none">
+                                {% for grupo in grupos_periodo %}
+                                <option value="{{ grupo.periodo.pk }}" {% if forloop.first %}selected{% endif %}>
+                                    {{ grupo.periodo.nombre }}{% if grupo.libres_total == 0 %} (Completo){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-white/50">▼</span>
+                        </div>
+                    </div>
+                    {% endif %}
+
                     <p class="text-xs font-bold uppercase tracking-widest text-white/50">Elegí tu comisión</p>
 
-                    <div class="mt-4 space-y-3">
-                        {% for op in opciones %}
-                        <label class="block {% if op.libres %}cursor-pointer{% else %}cursor-not-allowed opacity-50{% endif %}">
-                            <input type="radio" name="comision" value="{{ op.comision.pk }}" required
-                                   class="peer sr-only" {% if not op.libres %}disabled{% endif %}>
-                            <span class="flex items-center justify-between gap-4 rounded-2xl border border-white/10 p-4 transition
-                                         peer-checked:border-eureka peer-checked:bg-eureka/5 peer-disabled:border-white/5
-                                         {% if op.libres %}hover:border-white/25{% endif %}">
-                                <span class="text-sm">
-                                    <span class="block font-bold">{{ op.comision.periodo.nombre }}</span>
-                                    <span class="mt-1 block text-white/60">{{ op.comision.dia_hora }}</span>
-                                </span>
-                                {% if op.libres %}
-                                    <span class="shrink-0 rounded-full bg-eureka/10 px-3 py-1 text-xs font-bold text-eureka">
-                                        {{ op.libres }} {% if op.libres == 1 %}lugar{% else %}lugares{% endif %}
+                    <div class="mt-3 space-y-3">
+                        {% for grupo in grupos_periodo %}
+                        <div data-periodo-panel="{{ grupo.periodo.pk }}"
+                             data-ya-inscripto="{{ grupo.ya_inscripto_periodo|yesno:'1,0' }}"
+                             class="space-y-3 {% if mostrar_selector_periodo and not forloop.first %}hidden{% endif %}">
+
+                            {% if grupo.ya_inscripto_periodo %}
+                            <div class="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-200">
+                                Ya tenés un lugar confirmado en este curso para {{ grupo.periodo.nombre }}. Si necesitás cambiar de horario, pedilo en administración.
+                            </div>
+                            {% endif %}
+
+                            {% for op in grupo.opciones %}
+                            <label class="block {% if op.libres and not op.ya_inscripto_periodo %}cursor-pointer{% else %}cursor-not-allowed opacity-50{% endif %}">
+                                <input type="radio" name="comision" value="{{ op.comision.pk }}" required
+                                       class="peer sr-only"
+                                       {% if not op.libres or op.ya_inscripto_periodo %}disabled{% endif %}>
+                                <span class="flex items-center justify-between gap-4 rounded-2xl border border-white/10 p-4 transition
+                                             peer-checked:border-eureka peer-checked:bg-eureka/5 peer-disabled:border-white/5
+                                             {% if op.libres and not op.ya_inscripto_periodo %}hover:border-white/25{% endif %}">
+                                    <span class="text-sm">
+                                        <span class="block font-bold">{{ op.comision.dia_hora }}</span>
+                                        <span class="mt-0.5 block text-xs text-white/50">{{ grupo.periodo.nombre }}</span>
                                     </span>
-                                {% else %}
-                                    <span class="shrink-0 rounded-full bg-white/5 px-3 py-1 text-xs font-bold text-white/50">Completo</span>
-                                {% endif %}
-                            </span>
-                        </label>
+
+                                    {% if op.ya_inscripto_comision %}
+                                        <span class="shrink-0 rounded-full bg-eureka/15 px-3 py-1 text-xs font-bold text-eureka">
+                                            Ya inscripto
+                                        </span>
+                                    {% elif op.ya_inscripto_periodo %}
+                                        <span class="shrink-0 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/60">
+                                            Ya anotado en el período
+                                        </span>
+                                    {% elif op.libres %}
+                                        <span class="shrink-0 rounded-full bg-eureka/10 px-3 py-1 text-xs font-bold text-eureka">
+                                            {{ op.libres }} {% if op.libres == 1 %}lugar{% else %}lugares{% endif %}
+                                        </span>
+                                    {% else %}
+                                        <span class="shrink-0 rounded-full bg-white/5 px-3 py-1 text-xs font-bold text-white/50">
+                                            Completo
+                                        </span>
+                                    {% endif %}
+                                </span>
+                            </label>
+                            {% endfor %}
+                        </div>
                         {% endfor %}
                     </div>
 
-                    <button type="submit" id="boton-anotarme" disabled
-                            class="mt-6 w-full rounded-full bg-eureka py-4 font-bold text-eureka-negro shadow-glow transition disabled:cursor-not-allowed disabled:opacity-40 hover:bg-eureka-hover">
-                        Anotarme y pagar matrícula
-                    </button>
+                    <div id="bloque-confirmar-inscripcion">
+                        <button type="submit" id="boton-anotarme" disabled
+                                class="mt-6 w-full rounded-full bg-eureka py-4 font-bold text-eureka-negro shadow-glow transition disabled:cursor-not-allowed disabled:opacity-40 hover:bg-eureka-hover">
+                            Anotarme y pagar matrícula
+                        </button>
 
-                    <p class="mt-4 text-center text-xs text-white/50">Solo se cobra la matrícula. Las mensualidades se pagan aparte.</p>
+                        <p class="mt-4 text-center text-xs text-white/50">Solo se cobra la matrícula. Las mensualidades se pagan aparte.</p>
+                    </div>
                 </form>
 
                 <script>
                     (function () {
+                        const selector = document.getElementById('selector-periodo');
                         const boton = document.getElementById('boton-anotarme');
-                        document.querySelectorAll('#form-anotarse input[name=comision]').forEach(function (radio) {
-                            radio.addEventListener('change', function () { boton.disabled = false; });
+                        const bloqueConfirmar = document.getElementById('bloque-confirmar-inscripcion');
+                        const paneles = document.querySelectorAll('[data-periodo-panel]');
+                        const radios = document.querySelectorAll('#form-anotarse input[name=comision]');
+
+                        function actualizarEstadoPeriodo() {
+                            const panelActivo = selector
+                                ? Array.from(paneles).find(p => p.dataset.periodoPanel === selector.value)
+                                : paneles[0];
+
+                            paneles.forEach(function (panel) {
+                                panel.classList.toggle('hidden', panel !== panelActivo);
+                            });
+
+                            radios.forEach(function (radio) {
+                                radio.checked = false;
+                            });
+
+                            if (boton) boton.disabled = true;
+
+                            if (bloqueConfirmar && panelActivo) {
+                                bloqueConfirmar.classList.toggle('hidden', panelActivo.dataset.yaInscripto === '1');
+                            }
+                        }
+
+                        if (selector) {
+                            selector.addEventListener('change', actualizarEstadoPeriodo);
+                        }
+                        radios.forEach(function (radio) {
+                            radio.addEventListener('change', function () {
+                                if (boton) boton.disabled = false;
+                            });
                         });
+
+                        actualizarEstadoPeriodo();
                     })();
                 </script>
 

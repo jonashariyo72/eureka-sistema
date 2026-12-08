@@ -42,3 +42,24 @@ def enviar_bienvenida(usuario):
     except Exception:
         # Si falla el envío, el registro igual se completa. El error queda en la consola.
         logger.exception('No se pudo enviar el mail de bienvenida a %s', usuario.email)
+
+def enviar_mail_bienvenida_clave(usuario, comision):
+    nombre = usuario.get_full_name() or usuario.first_name or usuario.email
+    asunto = f'¡Bienvenido/a a {comision.curso.nombre}! · Eureka Academy'
+    texto = (
+        f'¡Hola {nombre}!\n\n'
+        f'Te damos la bienvenida a Eureka Academy. Tu inscripción quedó confirmada sin costo de matrícula.\n\n'
+        f'• Curso: {comision.curso.nombre}\n'
+        f'• Período: {comision.periodo.nombre}\n'
+        f'• Día y horario: {comision.dia_hora}\n\n'
+        f'Podés revisar tus cursos y horarios cuando quieras desde https://www.eurekkka.com/mi-cuenta/.\n\n'
+        f'¡Nos vemos en clase!\n'
+        f'Eureka Academy'
+    )
+    mensaje = EmailMultiAlternatives(
+        asunto,
+        texto,
+        settings.DEFAULT_FROM_EMAIL,
+        [usuario.email],
+    )
+    mensaje.send(fail_silently=True)

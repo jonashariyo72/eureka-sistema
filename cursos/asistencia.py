@@ -2,7 +2,7 @@ import hashlib
 import hmac
 import io
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import qrcode
 from django.conf import settings
@@ -15,6 +15,10 @@ from .models import Asistencia, Inscripcion, SesionClase
 
 INTERVALO = 30  # segundos que dura cada QR
 
+def _dentro_de_horario(sesion, ahora):
+    inicio = timezone.make_aware(datetime.combine(sesion.fecha, sesion.hora_inicio)) - timedelta(minutes=15)
+    fin = timezone.make_aware(datetime.combine(sesion.fecha, sesion.hora_fin))
+    return inicio <= ahora <= fin
 
 def _ventana(momento):
     return int(momento // INTERVALO)

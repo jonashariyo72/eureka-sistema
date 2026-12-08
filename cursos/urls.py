@@ -10,4 +10,5 @@ urlpatterns = [
     path('pago/webhook/', views.pago_webhook, name='pago_webhook'),
     path('asistencia/qr/<str:token>/', views.asistencia_qr, name='asistencia_qr'),
     path('asistencia/qr/<str:token>/registrar/', views.asistencia_registrar, name='asistencia_registrar'),
+    path('cuota/pagar/', views.pagar_cuota, name='pagar_cuota'),
 ]

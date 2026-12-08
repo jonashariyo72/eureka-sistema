@@ -1,17 +1,13 @@
 {% extends 'panel/base_panel.html' %}
-
 {% block title %}Alumnos e inscripciones | Eureka Academy{% endblock %}
 {% block encabezado %}Alumnos e inscripciones{% endblock %}
-
 {% block content %}
 <section class="rounded-2xl border border-white/10 bg-eureka-carbon p-6">
     <p class="text-xs font-bold uppercase tracking-[0.22em] text-eureka">Alta manual</p>
     <h2 class="mt-2 font-display text-2xl font-bold">Inscribir alumno a una comisión</h2>
-
     <form method="post" class="mt-6 grid gap-4 md:grid-cols-4">
         {% csrf_token %}
         <input type="hidden" name="accion" value="inscribir">
-
         <div>
             <label class="block text-xs font-bold uppercase tracking-wider text-white/60">Alumno</label>
             <select name="alumno_id" required class="mt-2 w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white focus:border-eureka focus:outline-none">
@@ -21,7 +17,6 @@
                 {% endfor %}
             </select>
         </div>
-
         <div class="md:col-span-2">
             <label class="block text-xs font-bold uppercase tracking-wider text-white/60">Comisión</label>
             <select name="comision_id" required class="mt-2 w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white focus:border-eureka focus:outline-none">
@@ -31,7 +26,6 @@
                 {% endfor %}
             </select>
         </div>
-
         <div class="flex flex-col justify-end">
             <label class="mb-2 flex items-center gap-2 text-xs text-white/70">
                 <input type="checkbox" name="forzada" class="rounded border-white/20 bg-eureka-negro text-eureka">
@@ -44,75 +38,394 @@
     </form>
 </section>
 
+<section class="mt-6 rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-[0.22em] text-eureka">Alumnos de Eureka (sin matrícula)</p>
+            <h2 class="mt-1 font-display text-2xl font-bold">Generar clave única de inscripción</h2>
+        </div>
+    </div>
+
+    <form method="post" class="mt-5 grid gap-4 md:grid-cols-12">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="generar_clave">
+
+        <div class="md:col-span-4">
+            <label class="block text-xs font-bold uppercase tracking-wider text-white/60">1. Curso</label>
+            <select id="clave-curso" onchange="actualizarPeriodosClave()" required
+                    class="mt-2 w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white focus:border-eureka focus:outline-none">
+                <option value="">Seleccionar curso...</option>
+                {% for curso in cursos %}
+                <option value="{{ curso.pk }}">{{ curso.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="md:col-span-3">
+            <label class="block text-xs font-bold uppercase tracking-wider text-white/60">2. Período / Trimestre</label>
+            <select id="clave-periodo" onchange="actualizarComisionesClave()" required disabled
+                    class="mt-2 w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white disabled:opacity-40 focus:border-eureka focus:outline-none">
+                <option value="">Elegí un curso...</option>
+            </select>
+        </div>
+
+        <div class="md:col-span-3">
+            <label class="block text-xs font-bold uppercase tracking-wider text-white/60">3. Comisión / Horario</label>
+            <select id="clave-comision" name="comision_id" onchange="verificarCupoClave()" required disabled
+                    class="mt-2 w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white disabled:opacity-40 focus:border-eureka focus:outline-none">
+                <option value="">Elegí un período...</option>
+            </select>
+        </div>
+
+        <div class="flex flex-col justify-end md:col-span-2">
+            <label class="mb-2 flex items-center gap-2 text-xs text-white/70">
+                <input id="clave-forzada" type="checkbox" name="forzada" class="rounded border-white/20 bg-eureka-negro text-eureka">
+                Forzar si está llena
+            </label>
+            <button type="submit" class="w-full rounded-xl bg-eureka px-4 py-3 text-sm font-bold text-eureka-negro transition hover:bg-eureka-hover">
+                Generar clave única
+            </button>
+        </div>
+
+        <div id="aviso-cupo-clave" class="hidden rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2.5 text-xs font-semibold text-amber-200 md:col-span-12">
+            ⚠️ Esta comisión ya no tiene lugares libres disponibles. Marcá "Forzar si está llena" si querés habilitar una excepción.
+        </div>
+    </form>
+
+    {% if clave_recien_generada %}
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-eureka/40 bg-eureka/10 px-5 py-4">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-eureka">Clave única lista para enviar</p>
+                <p class="mt-1 font-mono text-xl font-bold tracking-wider text-white">{{ clave_recien_generada.codigo }}</p>
+                <p class="mt-0.5 text-xs text-white/70">
+                    {{ clave_recien_generada.comision.curso.nombre }} · {{ clave_recien_generada.comision.periodo.nombre }} ({{ clave_recien_generada.comision.dia_hora }})
+                    {% if clave_recien_generada.forzada %}<span class="ml-1.5 rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] text-amber-200">Forzada</span>{% endif %}
+                </p>
+            </div>
+            <button type="button" onclick="copiarClave('{{ clave_recien_generada.codigo }}', this)"
+                    class="rounded-xl bg-eureka px-4 py-2.5 text-xs font-bold text-eureka-negro transition hover:bg-eureka-hover">
+                Copiar clave
+            </button>
+        </div>
+        {% endif %}
+</section>
+
+<script>
+const CATALOGO_COMISIONES_CLAVE = [
+    {% for item in datos_comisiones %}
+    {
+        id: "{{ item.comision.pk }}",
+        cursoId: "{{ item.comision.curso.pk }}",
+        periodoId: "{{ item.comision.periodo.pk }}",
+        periodoNombre: "{{ item.comision.periodo.nombre|escapejs }}",
+        diaHora: "{{ item.comision.dia_hora|escapejs }}",
+        ocupados: {{ item.ocupados }},
+        cupo: {{ item.comision.cupo }}
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+];
+
+function actualizarPeriodosClave() {
+    const cursoId = document.getElementById('clave-curso').value;
+    const selPeriodo = document.getElementById('clave-periodo');
+    const selComision = document.getElementById('clave-comision');
+    document.getElementById('aviso-cupo-clave').classList.add('hidden');
+
+    selComision.innerHTML = '<option value="">Elegí un período...</option>';
+    selComision.disabled = true;
+
+    if (!cursoId) {
+        selPeriodo.innerHTML = '<option value="">Elegí un curso...</option>';
+        selPeriodo.disabled = true;
+        return;
+    }
+
+    const periodosMap = new Map();
+    CATALOGO_COMISIONES_CLAVE.filter(c => c.cursoId === cursoId).forEach(c => {
+        if (!periodosMap.has(c.periodoId)) periodosMap.set(c.periodoId, c.periodoNombre);
+    });
+
+    selPeriodo.innerHTML = '<option value="">Seleccionar período...</option>';
+    periodosMap.forEach((nombre, id) => {
+        selPeriodo.innerHTML += `<option value="${id}">${nombre}</option>`;
+    });
+    selPeriodo.disabled = false;
+}
+
+function actualizarComisionesClave() {
+    const cursoId = document.getElementById('clave-curso').value;
+    const periodoId = document.getElementById('clave-periodo').value;
+    const selComision = document.getElementById('clave-comision');
+    document.getElementById('aviso-cupo-clave').classList.add('hidden');
+
+    if (!periodoId) {
+        selComision.innerHTML = '<option value="">Elegí un período...</option>';
+        selComision.disabled = true;
+        return;
+    }
+
+    const filtradas = CATALOGO_COMISIONES_CLAVE.filter(c => c.cursoId === cursoId && c.periodoId === periodoId);
+    selComision.innerHTML = '<option value="">Seleccionar horario...</option>';
+    filtradas.forEach(c => {
+        const libres = Math.max(c.cupo - c.ocupados, 0);
+        const etiqueta = libres === 0 ? `${c.diaHora} (LLENA · ${c.ocupados}/${c.cupo})` : `${c.diaHora} (${libres} libres)`;
+        selComision.innerHTML += `<option value="${c.id}" data-llena="${libres === 0 ? '1' : '0'}">${etiqueta}</option>`;
+    });
+    selComision.disabled = false;
+}
+
+function verificarCupoClave() {
+    const sel = document.getElementById('clave-comision');
+    const opt = sel.options[sel.selectedIndex];
+    const llena = opt && opt.dataset.llena === '1';
+    document.getElementById('aviso-cupo-clave').classList.toggle('hidden', !llena);
+}
+
+function copiarClave(codigo, btn) {
+    navigator.clipboard.writeText(codigo);
+    const original = btn.textContent;
+    btn.textContent = '¡Copiada!';
+    setTimeout(() => { btn.textContent = original; }, 1500);
+}
+</script>
+
 <section class="mt-8">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h3 class="font-display text-2xl font-bold">Listado por comisión</h3>
+        <div>
+            <h3 class="font-display text-2xl font-bold">Listado por curso y comisión</h3>
+            <p id="resumen-filtro" class="mt-1 text-xs text-white/50"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="toggleGrupos(true)" class="rounded-xl border border-white/10 bg-eureka-carbon px-3 py-2 text-xs font-bold text-white/70 hover:text-eureka">Abrir todos</button>
+            <button type="button" onclick="toggleGrupos(false)" class="rounded-xl border border-white/10 bg-eureka-carbon px-3 py-2 text-xs font-bold text-white/70 hover:text-eureka">Cerrar todos</button>
+        </div>
+    </div>
 
-        <form method="get" class="flex items-center gap-2">
-            <select name="curso" onchange="this.form.submit()" class="rounded-xl border border-white/10 bg-eureka-carbon px-4 py-2.5 text-sm text-white focus:border-eureka focus:outline-none">
+    <!-- Barra de búsqueda y filtros rápidos -->
+    <div class="mt-4 grid gap-3 rounded-2xl border border-white/10 bg-eureka-carbon p-4 sm:grid-cols-12">
+        <div class="sm:col-span-5">
+            <input id="buscador-inscripciones" type="search" oninput="filtrarListado()"
+                   placeholder="Buscar alumno, email, curso u horario..."
+                   class="w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-eureka focus:outline-none">
+        </div>
+        <div class="sm:col-span-4">
+            <select id="filtro-curso" onchange="filtrarListado()"
+                    class="w-full rounded-xl border border-white/10 bg-eureka-negro px-4 py-2.5 text-sm text-white focus:border-eureka focus:outline-none">
                 <option value="">Todos los cursos</option>
                 {% for curso in cursos %}
                 <option value="{{ curso.pk }}" {% if curso_seleccionado == curso.pk %}selected{% endif %}>{{ curso.nombre }}</option>
                 {% endfor %}
             </select>
-        </form>
+        </div>
+        <div class="flex items-center sm:col-span-3 sm:justify-end">
+            <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-eureka-negro px-3.5 py-2.5 text-xs font-semibold text-white/80 hover:border-eureka/50">
+                <input id="solo-con-alumnos" type="checkbox" onchange="filtrarListado()" class="rounded border-white/20 bg-eureka-negro text-eureka">
+                Solo con inscriptos
+            </label>
+        </div>
     </div>
 
-    <div class="mt-6 space-y-6">
+    <!-- Contenedor agrupado por curso -->
+    <div id="contenedor-cursos" class="mt-5 space-y-4">
         {% for item in datos_comisiones %}
-        <article class="rounded-2xl border border-white/10 bg-eureka-carbon p-6">
-            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
-                <div>
-                    <h4 class="font-display text-xl font-bold">{{ item.comision.curso.nombre }}</h4>
-                    <p class="mt-1 text-sm text-white/60">{{ item.comision.periodo.nombre }} · {{ item.comision.dia_hora }}</p>
-                </div>
-                <span class="rounded-full border border-eureka/30 bg-eureka/10 px-4 py-1.5 text-xs font-bold text-eureka">
-                    {{ item.ocupados }} / {{ item.comision.cupo }} lugares
-                </span>
-            </div>
+        <div class="comision-raw hidden"
+             data-curso-id="{{ item.comision.curso.pk }}"
+             data-curso-nombre="{{ item.comision.curso.nombre }}"
+             data-ocupados="{{ item.ocupados }}"
+             data-cupo="{{ item.comision.cupo }}"
+             data-tiene-inscriptos="{% if item.inscriptos %}1{% else %}0{% endif %}"
+             data-search="{{ item.comision.curso.nombre|lower }} {{ item.comision.periodo.nombre|lower }} {{ item.comision.dia_hora|lower }} {% for insc in item.inscriptos %}{{ insc.alumno.get_full_name|lower }} {{ insc.alumno.email|lower }} {% endfor %}">
+            <details class="item-comision group rounded-xl border border-white/10 bg-eureka-negro/60" {% if item.inscriptos %}open{% endif %}>
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 select-none">
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold text-white">{{ item.comision.periodo.nombre }} · {{ item.comision.dia_hora }}</p>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-3">
+                        <span class="rounded-full border {% if item.inscriptos %}border-eureka/40 bg-eureka/15 text-eureka{% else %}border-white/10 bg-white/5 text-white/60{% endif %} px-3 py-0.5 text-xs font-bold">
+                            {{ item.ocupados }} / {{ item.comision.cupo }} lugares
+                        </span>
+                        <span class="text-xs text-white/50 transition-transform duration-200 group-open:rotate-180">▼</span>
+                    </div>
+                </summary>
+                <div class="border-t border-white/10 px-5 pb-5 pt-4">
+                    {% if item.inscriptos %}
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="text-xs uppercase tracking-wider text-white/40">
+                                <tr>
+                                    <th class="pb-3">Alumno</th>
+                                    <th class="pb-3">Email</th>
+                                    <th class="pb-3">Origen</th>
+                                    <th class="pb-3 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/10">
+                                {% for insc in item.inscriptos %}
+                                <tr>
+                                    <td class="py-3 font-bold">
+                                        {{ insc.alumno.get_full_name|default:"Sin nombre" }}
+                                        {% if insc.forzada %}<span class="ml-2 rounded bg-amber-400/20 px-2 py-0.5 text-[10px] text-amber-200">Forzada</span>{% endif %}
+                                    </td>
+                                    <td class="py-3 text-white/70">{{ insc.alumno.email }}</td>
+                                    <td class="py-3 text-white/50">{{ insc.get_origen_display }}</td>
+                                    <td class="py-3 text-right">
+                                        <div class="flex flex-wrap items-center justify-end gap-3">
+                                            {% if item.otras_comisiones %}
+                                            <form method="post" class="inline-flex flex-wrap items-center gap-2">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="accion" value="cambiar_comision">
+                                                <input type="hidden" name="inscripcion_id" value="{{ insc.pk }}">
+                                                <select name="nueva_comision_id" required
+                                                        class="rounded-xl border border-white/10 bg-eureka-negro px-2.5 py-1.5 text-xs text-white focus:border-eureka focus:outline-none">
+                                                    <option value="" disabled selected>Cambiar a...</option>
+                                                    {% for otra in item.otras_comisiones %}
+                                                    <option value="{{ otra.pk }}">{{ otra.dia_hora }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                                <label class="flex items-center gap-1 text-[11px] text-white/60">
+                                                    <input type="checkbox" name="forzada" class="h-3.5 w-3.5 rounded border-white/20 bg-eureka-negro text-eureka">
+                                                    Forzar
+                                                </label>
+                                                <button type="submit"
+                                                        class="rounded-xl border border-white/15 px-3 py-1.5 text-xs font-bold text-white/80 transition hover:border-eureka hover:text-eureka">
+                                                    Mover
+                                                </button>
+                                            </form>
+                                            {% endif %}
 
-            {% if item.inscriptos %}
-            <div class="mt-4 overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="text-xs uppercase tracking-wider text-white/40">
-                        <tr>
-                            <th class="pb-3">Alumno</th>
-                            <th class="pb-3">Email / Teléfono</th>
-                            <th class="pb-3">Origen</th>
-                            <th class="pb-3 text-right">Acción</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-white/10">
-                        {% for insc in item.inscriptos %}
-                        <tr>
-                            <td class="py-3 font-bold">
-                                {{ insc.alumno.get_full_name|default:"Sin nombre" }}
-                                {% if insc.forzada %}<span class="ml-2 rounded bg-amber-400/20 px-2 py-0.5 text-[10px] text-amber-200">Forzada</span>{% endif %}
-                            </td>
-                            <td class="py-3 text-white/70">{{ insc.alumno.email }}</td>
-                            <td class="py-3 text-white/50">{{ insc.get_origen_display }}</td>
-                            <td class="py-3 text-right">
-                                <form method="post" onsubmit="return confirm('¿Dar de baja a este alumno?');" class="inline">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="accion" value="baja">
-                                    <input type="hidden" name="inscripcion_id" value="{{ insc.pk }}">
-                                    <button type="submit" class="text-xs font-bold text-red-400 hover:text-red-300">Dar de baja</button>
-                                </form>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-            <p class="mt-4 text-sm text-white/50">Todavía no hay alumnos confirmados en esta comisión.</p>
-            {% endif %}
-        </article>
+                                            <form method="post" onsubmit="return confirm('¿Dar de baja a este alumno?');" class="inline">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="accion" value="baja">
+                                                <input type="hidden" name="inscripcion_id" value="{{ insc.pk }}">
+                                                <button type="submit" class="text-xs font-bold text-red-400 hover:text-red-300">Dar de baja</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-sm text-white/50">Todavía no hay alumnos confirmados en esta comisión.</p>
+                    {% endif %}
+                </div>
+            </details>
+        </div>
         {% empty %}
         <div class="rounded-2xl border border-dashed border-white/15 p-8 text-center text-white/60">
             No se encontraron comisiones activas.
         </div>
         {% endfor %}
     </div>
+
+    <div id="sin-resultados-filtro" class="mt-4 hidden rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-white/60">
+        No hay cursos o comisiones que coincidan con ese filtro.
+    </div>
 </section>
+
+<script>
+// Agrupa automáticamente las comisiones bajo su curso en acordeones limpios
+(function agruparPorCurso() {
+    const contenedor = document.getElementById('contenedor-cursos');
+    const items = Array.from(contenedor.querySelectorAll('.comision-raw'));
+    if (!items.length) return;
+
+    const grupos = new Map();
+    items.forEach(item => {
+        const id = item.dataset.cursoId;
+        if (!grupos.has(id)) {
+            grupos.set(id, {
+                id,
+                nombre: item.dataset.cursoNombre,
+                items: [],
+                ocupados: 0,
+                cupo: 0,
+                tieneInscriptos: false
+            });
+        }
+        const g = grupos.get(id);
+        g.items.push(item);
+        g.ocupados += parseInt(item.dataset.ocupados || '0', 10);
+        g.cupo += parseInt(item.dataset.cupo || '0', 10);
+        if (item.dataset.tieneInscriptos === '1') g.tieneInscriptos = true;
+    });
+
+    grupos.forEach(g => {
+        const details = document.createElement('details');
+        details.className = 'grupo-curso group/curso rounded-2xl border border-white/10 bg-eureka-carbon';
+        details.dataset.cursoId = g.id;
+
+
+        const summary = document.createElement('summary');
+        summary.className = 'flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 select-none';
+        summary.innerHTML = `
+            <div class="min-w-0">
+                <h4 class="truncate font-display text-lg font-bold text-white">${g.nombre}</h4>
+                <p class="mt-0.5 text-xs text-white/55">${g.items.length} ${g.items.length === 1 ? 'comisión' : 'comisiones'}</p>
+            </div>
+            <div class="flex shrink-0 items-center gap-3">
+                <span class="badge-curso rounded-full border ${g.tieneInscriptos ? 'border-eureka/30 bg-eureka/10 text-eureka' : 'border-white/10 bg-white/5 text-white/60'} px-3.5 py-1 text-xs font-bold">
+                    ${g.ocupados} / ${g.cupo} lugares
+                </span>
+                <span class="text-xs text-white/50 transition-transform duration-200 group-open/curso:rotate-180">▼</span>
+            </div>
+        `;
+
+        const body = document.createElement('div');
+        body.className = 'space-y-2.5 border-t border-white/10 p-4 sm:p-5';
+        g.items.forEach(item => {
+            item.classList.remove('hidden');
+            body.appendChild(item);
+        });
+
+        details.appendChild(summary);
+        details.appendChild(body);
+        contenedor.appendChild(details);
+    });
+
+    filtrarListado();
+})();
+
+function filtrarListado() {
+    const texto = (document.getElementById('buscador-inscripciones').value || '').trim().toLowerCase();
+    const cursoId = document.getElementById('filtro-curso').value;
+    const soloConAlumnos = document.getElementById('solo-con-alumnos').checked;
+
+    let cursosVisibles = 0;
+    let comisionesVisibles = 0;
+
+    document.querySelectorAll('.grupo-curso').forEach(grupo => {
+        const coincideCurso = !cursoId || grupo.dataset.cursoId === cursoId;
+        let visiblesEnGrupo = 0;
+
+        grupo.querySelectorAll('.comision-raw').forEach(com => {
+            const coincideTexto = !texto || com.dataset.search.includes(texto);
+            const coincideOcupados = !soloConAlumnos || com.dataset.tieneInscriptos === '1';
+            const mostrar = coincideCurso && coincideTexto && coincideOcupados;
+
+            com.classList.toggle('hidden', !mostrar);
+            if (mostrar) {
+                visiblesEnGrupo++;
+                comisionesVisibles++;
+                if (texto) com.querySelector('details').open = true;
+            }
+        });
+
+        grupo.classList.toggle('hidden', visiblesEnGrupo === 0);
+        if (visiblesEnGrupo > 0) {
+            cursosVisibles++;
+            if (texto || cursoId || soloConAlumnos) grupo.open = true;
+        }
+    });
+
+    document.getElementById('sin-resultados-filtro').classList.toggle('hidden', cursosVisibles > 0);
+    document.getElementById('resumen-filtro').textContent = `Mostrando ${cursosVisibles} ${cursosVisibles === 1 ? 'curso' : 'cursos'} · ${comisionesVisibles} ${comisionesVisibles === 1 ? 'comisión' : 'comisiones'}`;
+}
+
+function toggleGrupos(abrir) {
+    document.querySelectorAll('.grupo-curso:not(.hidden)').forEach(g => { g.open = abrir; });
+    document.querySelectorAll('.comision-raw:not(.hidden) details').forEach(d => { d.open = abrir; });
+}
+</script>
 {% endblock %}

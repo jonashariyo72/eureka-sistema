@@ -28,23 +28,28 @@ ANU = ['anual']
 # Tarifas confirmadas: (medio, día desde, día hasta, monto). Medio vacío = general.
 TARIFAS = {
     'DJ_INICIAL': [('EFE', 1, 10, 90000), ('TRA', 1, 15, 100000), ('', 16, 20, 110000)],
+    'DJ_INICIAL_IND': [('EFE', 1, 10, 120000), ('TRA', 1, 15, 130000), ('', 16, 20, 140000)],
     'DJ_AVANZADO': [('EFE', 1, 10, 100000), ('TRA', 1, 15, 110000), ('', 16, 20, 120000)],
+    'DJ_AVANZADO_IND': [('EFE', 1, 10, 130000), ('TRA', 1, 15, 140000), ('', 16, 20, 150000)],
     'DJ_PROFESIONAL': [('EFE', 1, 10, 100000), ('TRA', 1, 15, 110000), ('', 16, 20, 120000)],
+    'DJ_PROFESIONAL_IND': [('EFE', 1, 10, 130000), ('TRA', 1, 15, 140000), ('', 16, 20, 150000)],
     'PRODUCCION': [('', 1, 10, 100000), ('', 11, 20, 110000)],
     'CANTO': [('EFE', 1, 10, 95000), ('TRA', 1, 15, 110000), ('', 16, 20, 120000)],
     'GUITARRA_BAJO': [('', 1, 10, 85000), ('', 11, 20, 95000)],
     'PIANO': [('', 1, 10, 90000), ('', 11, 20, 100000)],
 }
 
-# (disciplina, nombre, nivel, estilo, duración, individual, cupo por comisión, tarifa, periodos)
-# disciplina, nombre, nivel, estilo, duracion, individual, cupo, tarifa,
-# periodos, edad_minima, edad_maxima, dia_hora
+# (disciplina, nombre, nivel, estilo, duración, individual, cupo por comisión, tarifa,
+#  periodos, edad_minima, edad_maxima, dia_hora)
 CURSOS = [
     ('DJ', 'DJ inicial con controlador · Música urbana', 'Inicial', 'Urbana', 'Trimestral · 2 hs por clase', False, 5, 'DJ_INICIAL', TRI, 14, None, 'A confirmar'),
     ('DJ', 'DJ inicial con controlador · Música electrónica', 'Inicial', 'Electrónica', 'Trimestral · 2 hs por clase', False, 5, 'DJ_INICIAL', TRI, 14, None, 'A confirmar'),
+    ('DJ', 'DJ inicial con controlador (individual)', 'Inicial', '', '3 meses · 1 clase semanal de 1 hora', True, 1, 'DJ_INICIAL_IND', TRI, 14, None, 'A confirmar'),
     ('DJ', 'DJ avanzado con CDJs · Música urbana', 'Avanzado', 'Urbana', 'Trimestral · 2 hs por clase', False, 4, 'DJ_AVANZADO', TRI, 14, None, 'A confirmar'),
     ('DJ', 'DJ avanzado con CDJs · Música electrónica', 'Avanzado', 'Electrónica', 'Trimestral · 2 hs por clase', False, 5, 'DJ_AVANZADO', TRI, 14, None, 'A confirmar'),
+    ('DJ', 'DJ avanzado con CDJs (individual)', 'Avanzado', '', '3 meses · 1 clase semanal de 1 hora', True, 1, 'DJ_AVANZADO_IND', TRI, 14, None, 'A confirmar'),
     ('DJ', 'DJ profesional con vinilos', 'Profesional', '', 'Trimestral · 2 hs por clase', False, 3, 'DJ_PROFESIONAL', TRI, 16, None, 'A confirmar'),
+    ('DJ', 'DJ profesional con vinilos (individual)', 'Profesional', '', '3 meses · 1 clase semanal de 1 hora', True, 1, 'DJ_PROFESIONAL_IND', TRI, 16, None, 'A confirmar'),
 
     ('Producción musical', 'Producción con Ableton Live · Música electrónica', '', 'Electrónica', 'Trimestral · 2 hs por clase', False, 8, 'PRODUCCION', TRI, 14, None, 'A confirmar'),
     ('Producción musical', 'Producción con FL Studio · Música urbana', '', 'Urbana', 'Trimestral · 2 hs por clase', False, 8, 'PRODUCCION', TRI, 14, None, 'A confirmar'),
@@ -84,18 +89,17 @@ class Command(BaseCommand):
                     'estilo': estilo,
                     'duracion': duracion,
                     'individual': individual,
-                    'imagen': IMAGENES.get(disc, 'img/fotos/eureka-equipo.jpg'),
                     'edad_minima': edad_minima,
                     'edad_maxima': edad_maxima,
                 },
             )
             for clave in claves:
                 Comision.objects.update_or_create(
-                        curso=curso,
-                        periodo=periodos[clave],
-                        dia_hora=dia_hora,
-                        defaults={'cupo': cupo},
-                    )
+                    curso=curso,
+                    periodo=periodos[clave],
+                    dia_hora=dia_hora,
+                    defaults={'cupo': cupo},
+                )
             for medio, desde, hasta, monto in TARIFAS[tarifa]:
                 Tarifa.objects.update_or_create(
                     curso=curso, anio=ANIO, dia_desde=desde, dia_hasta=hasta, medio=medio,

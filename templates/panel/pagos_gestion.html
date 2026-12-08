@@ -50,31 +50,118 @@
     </form>
 </section>
 
-<section class="mt-8 rounded-2xl border {% if en_mora %}border-red-400/30 bg-red-400/5{% else %}border-white/10 bg-eureka-carbon{% endif %} p-6">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <p class="text-xs font-bold uppercase tracking-[0.22em] {% if en_mora %}text-red-300{% else %}text-eureka{% endif %}">
-                {% if en_mora %}Deuda vencida (post día 20){% else %}Pendientes del mes {{ hoy.month }}/{{ hoy.year }}{% endif %}
-            </p>
-            <h3 class="mt-2 font-display text-2xl font-bold">
-                Cuotas pendientes de cobro ({{ pendientes_mes|length }})
-            </h3>
-        </div>
-    </div>
+<section class="mt-8 rounded-2xl border border-white/10 bg-eureka-carbon p-6">
+    <p class="text-xs font-bold uppercase tracking-[0.22em] text-eureka">Consulta por alumno</p>
+    <h3 class="mt-2 font-display text-2xl font-bold">Buscar pagos y pendientes</h3>
+    <p class="mt-1 text-xs text-white/60">
+        Buscá por nombre, apellido o correo para ver el estado del mes {{ hoy.month }}/{{ hoy.year }} y los pagos registrados del alumno.
+    </p>
 
-    <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {% for insc in pendientes_mes %}
-        <div class="rounded-xl border border-white/10 bg-eureka-negro p-4">
-            <p class="font-bold">{{ insc.alumno.get_full_name|default:insc.alumno.email }}</p>
-            <p class="mt-1 text-sm text-white/60">{{ insc.comision.curso.nombre }}</p>
-            <span class="mt-3 inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase {% if en_mora %}bg-red-500/20 text-red-300{% else %}bg-amber-400/15 text-amber-200{% endif %}">
-                {% if en_mora %}En deuda{% else %}Pendiente{% endif %}
-            </span>
+    <form method="get" class="mt-5 flex flex-wrap gap-3">
+        <input
+            type="text"
+            name="q"
+            value="{{ busqueda }}"
+            placeholder="Buscá un alumno"
+            class="min-w-[240px] flex-1 rounded-xl border border-white/10 bg-eureka-negro px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-eureka focus:outline-none"
+        >
+        <button type="submit" class="rounded-xl bg-eureka px-5 py-3 text-sm font-bold text-eureka-negro transition hover:bg-eureka-hover">
+            Buscar alumno
+        </button>
+        {% if busqueda %}
+        <a href="{% url 'panel:pagos_gestion' %}" class="rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/80 hover:border-white/30">
+            Limpiar
+        </a>
+        {% endif %}
+    </form>
+
+    {% if busqueda %}
+        <div class="mt-6 space-y-5">
+            {% for item in resultados_busqueda %}
+            <div class="rounded-2xl border border-white/10 bg-eureka-negro p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h4 class="font-display text-lg font-bold text-white">
+                            {{ item.alumno.get_full_name|default:item.alumno.email }}
+                        </h4>
+                        <p class="text-xs text-white/50">{{ item.alumno.email }}</p>
+                    </div>
+                    {% if item.pendientes_mes %}
+                    <span class="rounded-full px-3 py-1 text-[11px] font-bold uppercase {% if en_mora %}bg-red-500/20 text-red-300{% else %}bg-amber-400/15 text-amber-200{% endif %}">
+                        {{ item.pendientes_mes|length }} pendiente(s) en {{ hoy.month }}/{{ hoy.year }}
+                    </span>
+                    {% else %}
+                    <span class="rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold uppercase text-emerald-300">
+                        Al día en {{ hoy.month }}/{{ hoy.year }}
+                    </span>
+                    {% endif %}
+                </div>
+
+                <div class="mt-4">
+                    <p class="text-xs font-bold uppercase tracking-wider text-white/50">
+                        Pendientes del mes {{ hoy.month }}/{{ hoy.year }}
+                    </p>
+                    {% if item.pendientes_mes %}
+                    <ul class="mt-2 space-y-1.5 text-sm">
+                        {% for insc in item.pendientes_mes %}
+                        <li class="flex items-center justify-between rounded-xl border border-white/10 bg-eureka-carbon px-3.5 py-2">
+                            <span>{{ insc.comision.curso.nombre }}</span>
+                            <span class="text-xs font-bold uppercase {% if en_mora %}text-red-300{% else %}text-amber-200{% endif %}">
+                                {% if en_mora %}En deuda{% else %}Pendiente{% endif %}
+                            </span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="mt-1.5 text-xs text-white/60">No tiene cuotas pendientes este mes.</p>
+                    {% endif %}
+                </div>
+
+                <div class="mt-4">
+                    <p class="text-xs font-bold uppercase tracking-wider text-white/50">
+                        Pagos registrados ({{ item.pagos|length }})
+                    </p>
+                    {% if item.pagos %}
+                    <div class="mt-2 overflow-x-auto">
+                        <table class="w-full text-left text-xs sm:text-sm">
+                            <thead class="border-b border-white/10 text-[11px] uppercase tracking-wider text-white/40">
+                                <tr>
+                                    <th class="py-2">Fecha</th>
+                                    <th class="py-2">Concepto</th>
+                                    <th class="py-2">Curso</th>
+                                    <th class="py-2">Medio</th>
+                                    <th class="py-2">Monto</th>
+                                    <th class="py-2">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/10">
+                                {% for p in item.pagos %}
+                                <tr>
+                                    <td class="py-2 text-white/60">{{ p.fecha_pago|date:"d/m/Y" }}</td>
+                                    <td class="py-2">
+                                        {{ p.get_concepto_display }}{% if p.mes %} ({{ p.mes }}/{{ p.anio }}){% endif %}
+                                    </td>
+                                    <td class="py-2 text-white/70">
+                                        {% if p.inscripcion %}{{ p.inscripcion.comision.curso.nombre }}{% else %}—{% endif %}
+                                    </td>
+                                    <td class="py-2 text-white/70">{{ p.get_medio_display }}</td>
+                                    <td class="py-2 font-bold text-eureka">{{ p.monto_formateado }}</td>
+                                    <td class="py-2 text-white/60">{{ p.get_estado_display }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="mt-1.5 text-xs text-white/60">Sin pagos registrados.</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-sm text-white/60">No se encontraron alumnos que coincidan con "{{ busqueda }}".</p>
+            {% endfor %}
         </div>
-        {% empty %}
-        <p class="text-sm text-white/60">Todos los alumnos activos tienen la cuota del mes al día.</p>
-        {% endfor %}
-    </div>
+    {% endif %}
 </section>
 
 <section class="mt-8 rounded-2xl border border-white/10 bg-eureka-carbon p-6">

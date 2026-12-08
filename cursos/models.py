@@ -3,6 +3,7 @@ from django.conf import settings
 from django.utils import timezone
 from datetime import timedelta
 import uuid
+from django.templatetags.static import static
 
 
 def pesos(monto):
@@ -46,10 +47,12 @@ class Curso(models.Model):
     estilo = models.CharField(max_length=60, blank=True)
     duracion = models.CharField(max_length=60, blank=True)
     individual = models.BooleanField(default=False)
-    imagen = models.CharField(
-        max_length=200, default='img/fotos/eureka-equipo.jpg',
-        help_text='Ruta dentro de static, por ejemplo img/fotos/eureka-dj-mezcla.jpg',
-    )
+    imagen = models.ImageField(
+            upload_to='cursos/',
+            blank=True,
+            null=True,
+            help_text='Imagen del curso (PNG, JPG, JPEG, WEBP).',
+        )
     activo = models.BooleanField(default=True)
     descripcion = models.TextField(blank=True, help_text='Qué es el curso, para quién es.')
     que_aprenderas = models.TextField(blank=True, help_text='Un punto por línea.')
@@ -68,7 +71,7 @@ class Curso(models.Model):
         blank=True,
         help_text='Solo para propuestas con rango etario, como Canto Kids.',
     )
-    
+
     class Meta:
         ordering = ['disciplina__nombre', 'nombre']
 
@@ -78,10 +81,30 @@ class Curso(models.Model):
     def precio_desde(self):
         tarifa = self.tarifas.filter(monto__isnull=False).order_by('monto').first()
         return f'Desde {pesos(tarifa.monto)}' if tarifa else 'A confirmar'
-    
+
     @property
     def lineas_aprendizaje(self):
         return [linea.strip() for linea in self.que_aprenderas.splitlines() if linea.strip()]
+
+    @property
+    def imagen_url(self):
+        if not self.imagen:
+            return static('img/fotos/eureka-acceso.jpg')
+        nombre = str(self.imagen).lstrip('/')
+        if nombre.startswith('cursos/'):
+            try:
+                url = self.imagen.url
+                # Evita que el navegador muestre una versión vieja si se reemplaza el archivo
+                try:
+                    mtime = int(self.imagen.storage.get_modified_time(self.imagen.name).timestamp())
+                    return f'{url}?v={mtime}'
+                except Exception:
+                    return url
+            except Exception:
+                return ''
+        if nombre.startswith('static/'):
+            nombre = nombre[len('static/'):]
+        return static(nombre)
 
 
 class Comision(models.Model):
@@ -138,7 +161,7 @@ class Matricula(models.Model):
 
     def __str__(self):
         return f'Matrícula {self.anio}: {pesos(self.monto)}'
-    
+
     @property
     def monto_formateado(self):
         return pesos(self.monto)

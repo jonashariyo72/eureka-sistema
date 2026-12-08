@@ -1,33 +1,104 @@
-{% extends 'base.html' %}
+{% extends 'panel/base_panel.html' %}
 {% block title %}QR de clase · Eureka Academy{% endblock %}
+{% block encabezado %}Asistencia de clase{% endblock %}
 
 {% block content %}
-<section class="mx-auto max-w-5xl px-4 py-12">
-    <p class="text-xs font-bold uppercase tracking-[0.25em] text-eureka">Asistencia</p>
-    <h1 class="mt-2 font-display text-3xl font-extrabold">{{ sesion.comision.curso.nombre }}</h1>
-    <p class="mt-2 text-white/60">
-        {{ sesion.comision.periodo.nombre }} · {{ sesion.fecha|date:"l d/m/Y" }} · {{ sesion.hora_inicio|time:"H:i" }} a {{ sesion.hora_fin|time:"H:i" }} hs
-    </p>
+<section class="mx-auto max-w-6xl">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+            <a href="{% url 'panel:asistencia_nueva' %}" class="text-xs font-bold text-white/50 hover:text-eureka">
+                ← Volver a clases
+            </a>
+            <h1 class="mt-2 font-display text-3xl font-extrabold">{{ sesion.comision.curso.nombre }}</h1>
+            <p class="mt-1.5 text-sm text-white/60">
+                {{ sesion.comision.periodo.nombre }} · {{ sesion.fecha|date:"l d/m/Y" }} · {{ sesion.hora_inicio|time:"H:i" }} a {{ sesion.hora_fin|time:"H:i" }} hs
+            </p>
+        </div>
 
-    <div class="mt-10 grid gap-8 md:grid-cols-2">
-        <div class="rounded-3xl border border-white/10 bg-eureka-carbon p-8 text-center">
+        <div class="rounded-2xl border border-eureka/30 bg-eureka/10 px-5 py-3 text-right">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-eureka">Asistencia total</p>
+            <p class="mt-0.5 font-display text-2xl font-extrabold">
+                <span id="contador">{{ total_presentes }}</span>
+                <span class="text-base font-normal text-white/50">/ {{ total_inscriptos }}</span>
+            </p>
+        </div>
+    </div>
+
+    <div class="mt-8 grid gap-8 lg:grid-cols-12">
+        <!-- Columna izquierda: QR rotativo (5 cols) -->
+        <div class="rounded-3xl border border-white/10 bg-eureka-carbon p-8 text-center lg:col-span-5">
             <div class="inline-block rounded-2xl bg-white p-4">
-                <img id="qr" src="{% url 'panel:qr_png' sesion.pk %}" alt="QR de asistencia" width="280" height="280">
+                <img id="qr" src="{% url 'panel:qr_png' sesion.pk %}" alt="QR de asistencia" width="260" height="260">
             </div>
-            <p class="mt-5 text-sm text-white/60">El código cambia cada 30 segundos. Mostralo en el aula para que los alumnos lo escaneen.</p>
+            <p class="mt-5 text-sm text-white/60">
+                El código cambia cada 30 segundos. Mostralo en el aula para que los alumnos lo escaneen (habilitado desde 15 min antes del inicio).
+            </p>
             <p id="actualizado" class="mt-2 text-xs text-white/40"></p>
             <a id="enlace" href="#" target="_blank" class="mt-4 inline-block text-xs font-bold text-eureka hover:underline">
-                Abrir enlace de prueba
+                Abrir enlace de prueba ↗
             </a>
         </div>
 
-        <div class="rounded-3xl border border-white/10 bg-eureka-carbon p-8">
-            <div class="flex items-center justify-between">
-                <h2 class="font-display text-xl font-bold">Presentes</h2>
-                <span id="contador" class="font-display text-3xl font-extrabold text-eureka">0</span>
+        <!-- Columna derecha: Lista en vivo + Control manual (7 cols) -->
+        <div class="space-y-6 lg:col-span-7">
+            <!-- Presentes en tiempo real (vía QR) -->
+            <div class="rounded-3xl border border-white/10 bg-eureka-carbon p-6 md:p-8">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display text-lg font-bold">Registrados en vivo</h2>
+                    <span class="rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-300">
+                        Actualización automática
+                    </span>
+                </div>
+                <ul id="lista" class="mt-4 divide-y divide-white/10"></ul>
+                <p id="vacio" class="mt-4 text-sm text-white/50">Todavía nadie registró asistencia en esta clase.</p>
             </div>
-            <ul id="lista" class="mt-6 divide-y divide-white/10"></ul>
-            <p id="vacio" class="mt-6 text-sm text-white/50">Todavía nadie escaneó el QR.</p>
+
+            <!-- Lista completa de inscriptos para control manual -->
+            <div class="rounded-3xl border border-white/10 bg-eureka-carbon p-6 md:p-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-display text-lg font-bold">Lista de inscriptos</h2>
+                        <p class="mt-0.5 text-xs text-white/50">Marcá o quitá el presente manualmente si un alumno no puede escanear.</p>
+                    </div>
+                </div>
+
+                {% if lista_alumnos %}
+                <ul class="mt-5 divide-y divide-white/10">
+                    {% for item in lista_alumnos %}
+                    <li class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                        <div>
+                            <p class="text-sm font-bold text-white">
+                                {{ item.alumno.get_full_name|default:item.alumno.email }}
+                            </p>
+                            <p class="text-xs text-white/50">
+                                {{ item.alumno.email }}
+                                {% if item.asistencia %}
+                                · <span class="text-emerald-300">Presente ({{ item.asistencia.get_metodo_display }})</span>
+                                {% endif %}
+                            </p>
+                        </div>
+
+                        <form method="post" action="{% url 'panel:asistencia_manual' sesion.pk item.alumno.pk %}">
+                            {% csrf_token %}
+                            {% if item.asistencia %}
+                            <button type="submit"
+                                    class="rounded-xl border border-red-400/30 bg-red-500/10 px-3.5 py-1.5 text-xs font-bold text-red-300 transition hover:bg-red-500/20">
+                                Quitar presente
+                            </button>
+                            {% else %}
+                            <button type="submit"
+                                    class="rounded-xl bg-eureka px-3.5 py-1.5 text-xs font-bold text-eureka-negro transition hover:bg-eureka-hover">
+                                Marcar presente
+                            </button>
+                            {% endif %}
+                        </form>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="mt-4 text-sm text-white/50">No hay alumnos con inscripción confirmada en esta comisión.</p>
+                {% endif %}
+            </div>
         </div>
     </div>
 </section>
@@ -54,13 +125,13 @@
         fetch(urlAsistentes, { credentials: 'same-origin' })
             .then(r => r.json())
             .then(datos => {
-                enlace.href = datos.url;
+                if (datos.url) enlace.href = datos.url;
                 lista.innerHTML = '';
                 datos.asistentes.forEach(a => {
                     const li = document.createElement('li');
-                    li.className = 'flex items-center justify-between py-3';
+                    li.className = 'flex items-center justify-between py-3 text-sm';
                     const nombre = document.createElement('span');
-                    nombre.className = 'font-semibold';
+                    nombre.className = 'font-bold text-white';
                     nombre.textContent = a.nombre;
                     const detalle = document.createElement('span');
                     detalle.className = 'text-xs text-white/50';

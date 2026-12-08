@@ -71,6 +71,7 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
@@ -82,16 +83,16 @@ LOGIN_URL = 'login'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
 
-# En desarrollo, los mails se imprimen en la terminal.
+# Correos
 EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
 EMAIL_HOST = config('EMAIL_HOST', default='')
 EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
 EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
-EMAIL_USE_TLS = True
-DEFAULT_FROM_EMAIL = 'Eureka Academy <hola@eurekkka.com>'
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='Eureka Academy <hola@eurekkka.com>')
 
-SITE_URL = config('SITE_URL', default='http://127.0.0.1:8000')
+SITE_URL = config('SITE_URL', default='https://mjtseureka.pythonanywhere.com')
 
 MP_ACCESS_TOKEN = config('MP_ACCESS_TOKEN', default='')
 MP_EMAIL_PRUEBA = config('MP_EMAIL_PRUEBA', default='')
@@ -105,11 +106,10 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_AGE = 60 * 60 * 2  # 2 horas sin actividad
 SESSION_SAVE_EVERY_REQUEST = True  # renueva el plazo en cada visita
 
-# Agregá esto debajo de ALLOWED_HOSTS:
-CSRF_TRUSTED_ORIGINS = [
-    'https://eurekkka.com',
-    'https://www.eurekkka.com',
-]
+CSRF_TRUSTED_ORIGINS = config(
+    'CSRF_TRUSTED_ORIGINS',
+    default='https://mjtseureka.pythonanywhere.com,https://eurekkka.com,https://www.eurekkka.com',
+).split(',')
 
 # Seguridad HTTPS en producción (cuando DEBUG=False)
 if not DEBUG:

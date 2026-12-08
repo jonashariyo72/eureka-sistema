@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
 from .forms import UsuarioAdminCreationForm
-from .models import ClaveMatricula, Usuario
+from .models import CanjeClaveMatricula, ClaveMatricula, Usuario
 
 
 @admin.register(Usuario)
@@ -23,9 +23,29 @@ class UsuarioAdmin(UserAdmin):
         (None, {'fields': ('email', 'first_name', 'last_name', 'dni', 'telefono', 'rol', 'password1', 'password2')}),
     )
 
+class CanjeInline(admin.TabularInline):
+    model = CanjeClaveMatricula
+    extra = 0
+    readonly_fields = ('alumno', 'canjeada_en')
+    can_delete = True
+
+
 @admin.register(ClaveMatricula)
 class ClaveMatriculaAdmin(admin.ModelAdmin):
-    list_display = ('codigo', 'usada_por', 'creada')
-    list_filter = ('usada_por',)
-    search_fields = ('codigo', 'usada_por__email')
-    readonly_fields = ('usada_por', 'creada')
+    list_display = ('curso', 'codigo', 'activa', 'cantidad_canjes', 'creada')
+    list_filter = ('activa', 'curso')
+    search_fields = ('codigo', 'curso__nombre')
+    readonly_fields = ('creada',)
+    inlines = [CanjeInline]
+
+    @admin.display(description='Alumnos que la usaron')
+    def cantidad_canjes(self, obj):
+        return obj.canjes.count()
+
+
+@admin.register(CanjeClaveMatricula)
+class CanjeClaveMatriculaAdmin(admin.ModelAdmin):
+    list_display = ('alumno', 'clave', 'canjeada_en')
+    list_filter = ('clave__curso',)
+    search_fields = ('alumno__email', 'alumno__first_name', 'alumno__last_name', 'clave__codigo')
+    readonly_fields = ('canjeada_en',)

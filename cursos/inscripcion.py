@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from accounts.models import ClaveMatricula
+from accounts.models import ClaveMatricula, CanjeClaveMatricula
 from .models import Comision, Inscripcion, Matricula, ReservaCupo
 
 
@@ -57,13 +57,22 @@ def inscripcion_activa(alumno, comision):
     ).first()
 
 
+def inscripcion_activa_en_curso_periodo(alumno, comision):
+    return Inscripcion.objects.filter(
+        alumno=alumno,
+        comision__curso=comision.curso,
+        comision__periodo=comision.periodo,
+        estado=Inscripcion.Estado.CONFIRMADA,
+    ).select_related('comision').first()
+
+
 @transaction.atomic
 def reservar_cupo_para_pago(alumno, comision, monto):
     """
     Reserva internamente un lugar durante el checkout.
     No crea una inscripción visible para el alumno.
     """
-    comision = Comision.objects.select_for_update().get(pk=comision.pk)
+    comision = Comision.objects.select_related('curso', 'periodo').select_for_update().get(pk=comision.pk)
     ahora = timezone.now()
 
     liberar_reservas_vencidas(comision, ahora)
@@ -71,6 +80,12 @@ def reservar_cupo_para_pago(alumno, comision, monto):
     existente = inscripcion_activa(alumno, comision)
     if existente:
         raise YaInscripto(f'{alumno} ya tiene un lugar confirmado en esta comisión.')
+
+    existente_curso = inscripcion_activa_en_curso_periodo(alumno, comision)
+    if existente_curso:
+        raise YaInscripto(
+            f'{alumno} ya tiene un lugar confirmado en {comision.curso} para {comision.periodo}.'
+        )
 
     reserva_existente = ReservaCupo.objects.filter(
         alumno=alumno,
@@ -110,7 +125,7 @@ def confirmar_reserva_pagada(reserva_id, payment_id):
     reserva = (
         ReservaCupo.objects
         .select_for_update()
-        .select_related('alumno', 'comision')
+        .select_related('alumno', 'comision__curso', 'comision__periodo')
         .get(pk=reserva_id)
     )
 
@@ -132,6 +147,12 @@ def confirmar_reserva_pagada(reserva_id, payment_id):
         reserva.save(update_fields=['estado'])
         return existente
 
+    existente_curso = inscripcion_activa_en_curso_periodo(reserva.alumno, reserva.comision)
+    if existente_curso:
+        reserva.estado = ReservaCupo.Estado.CANCELADA
+        reserva.save(update_fields=['estado'])
+        return existente_curso
+
     inscripcion = Inscripcion.objects.create(
         alumno=reserva.alumno,
         comision=reserva.comision,
@@ -148,7 +169,7 @@ def confirmar_reserva_pagada(reserva_id, payment_id):
 
 @transaction.atomic
 def confirmar_lugar(alumno, comision, origen=Inscripcion.Origen.WEB, notas='', forzar=False):
-    comision = Comision.objects.select_for_update().get(pk=comision.pk)
+    comision = Comision.objects.select_related('curso', 'periodo').select_for_update().get(pk=comision.pk)
 
     existente = inscripcion_activa(alumno, comision)
     if existente:
@@ -172,6 +193,12 @@ def cargar_inscripcion_admin(alumno, comision, forzar=False, notas=''):
     if inscripcion_activa(alumno, comision):
         raise YaInscripto(f'{alumno} ya está anotado en {comision}.')
 
+    existente_curso = inscripcion_activa_en_curso_periodo(alumno, comision)
+    if existente_curso:
+        raise YaInscripto(
+            f'{alumno} ya tiene una inscripción activa en {comision.curso} ({existente_curso.comision.dia_hora}). Usá cambiar de comisión.'
+        )
+
     return confirmar_lugar(
         alumno,
         comision,
@@ -182,7 +209,7 @@ def cargar_inscripcion_admin(alumno, comision, forzar=False, notas=''):
 
 
 def tiene_matricula_exenta(alumno):
-    return ClaveMatricula.objects.filter(usada_por=alumno).exists()
+    return CanjeClaveMatricula.objects.filter(alumno=alumno).exists()
 
 
 def monto_matricula(alumno, periodo):
